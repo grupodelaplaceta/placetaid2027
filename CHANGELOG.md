@@ -1,0 +1,44 @@
+# Cambios
+
+## 2026-11-30 (acceso y DIP)
+
+- Login de Placeta Junior más infantil y colorido.
+- Selector de identificación rediseñado con cabecera oficial del Grupo de La Placeta.
+- Foto en el DIP digital: la sube Administración y no se comparte con aplicaciones. Requiere la migración `20261201`.
+- Se recomienda activar el Autentificador al entrar con contraseña y en la cartera.
+- El aviso de cuenta sin método vinculado ya no se muestra como error.
+
+## 2026-11-30
+
+### Nuevo
+- Carnet DIP rediseñado, panel del titular con accesos directos y aviso de votaciones abiertas, y portada con tarjeta de muestra.
+- Área del titular al entrar: DIP digital (número oculto por defecto, copiable) y menús Mis datos, Autorizaciones, Aplicaciones, Seguridad y Votar.
+- Sello decorativo basado en el logotipo (`src/votes/Seal.tsx`) y formato más compacto y redondeado.
+- Votaciones oficiales por categorías (Generales, Usuario Pleno, Joven, Junior, Junta) con cabina, urna, justificante, papeleta y acta de escrutinio imprimibles y verificación por código. Requiere la migración `20261130`. Ver [docs/VOTACIONES.md](docs/VOTACIONES.md).
+- Rediseño visual de toda la web: un único sistema de estilos nuevo en `src/styles/` que sustituye a las hojas anteriores; fondo claro, un morado de acento, sello en lo oficial; Sora en titulares y Plus Jakarta Sans en texto, incluidas en la compilación.
+- En móvil, aspecto de aplicación: barra de navegación inferior y manifiesto para añadirla a la pantalla de inicio.
+- Votaciones antiguas: ya no exponen cómo votó cada DIP salvo a la Junta.
+- Modo **Obligatorio** para el DIP: se devuelve sin consentimiento, se anuncia en la pasarela y queda auditado.
+- Pruebas de extremo a extremo (`npm test`) y documentación en `docs/`.
+
+### Correcciones
+- El acceso con Autentificador fallaba siempre: faltaban dos importaciones en el servidor.
+- La consola no guardaba los cambios de los servicios (activación, edad, roles).
+- No se podía escribir una segunda URL de callback; los errores al guardar pasaban en silencio.
+- Cargar la pasarela gastaba los intentos de contraseña, y el canje se limitaba a 8 por 10 minutos compartidos con ellos.
+- Detrás de Vercel los límites no distinguían la IP del visitante.
+- Con contraseña sin solicitud previa, no se podía continuar tras las condiciones o permisos.
+- `state` de más de 300 caracteres se truncaba; ahora admite 512 y rechaza los mayores.
+- El enlace de cambio de contraseña devolvía un DIP inventado y fallaba con ciertas iniciales.
+- `npm run dev` exigía un archivo `.env` de otro repositorio.
+
+### Seguridad
+- El `requestId` del QR ya no basta para completar una solicitud ni decidir permisos (`pollToken`).
+- Una solicitud autorizada ya no puede generar códigos o sesiones repetidas.
+- Sin secreto de sesión robusto no se firman ni aceptan tokens.
+- Validación de los cambios de integraciones y saneado de la búsqueda de identidades.
+- El enlace de cambio de contraseña se consume antes de cambiarla.
+
+### Cambios de comportamiento
+- Clientes propios de `GET /public/auth-requests/:id`, `accept-legal` o `consents` deben enviar `X-PLID-Poll-Token`.
+- `PLID27_SESSION_SECRET` debe tener al menos 32 caracteres.

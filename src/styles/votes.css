@@ -1,0 +1,77 @@
+/* Votaciones y documentos oficiales */
+.ofi-page { width: min(1080px, 100%); margin: 0 auto; padding: 24px 16px 40px; display: grid; gap: 20px; text-align: left; }
+.ofi-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px; padding: clamp(22px, 4vw, 36px); border-radius: 24px; background: var(--brand-dark); color: #fff; }
+.ofi-hero .seal { width: 80px; height: 80px; color: var(--on-dark); }
+.ofi-hero small { color: var(--on-dark); font-weight: 700; } .ofi-hero h1 { margin: 2px 0 4px; } .ofi-hero p { color: var(--on-dark); }
+.ofi-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-l); background: #fff; box-shadow: var(--shadow); }
+.ofi-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 20px 20px 0; color: var(--ink); }
+.ofi-card-head small { color: var(--brand); font-weight: 700; } .ofi-card-head h2 { margin-top: 4px; } .ofi-card-head .seal, .ofi-card-head > svg { color: var(--brand); opacity: .55; flex: none; }
+.ofi-card-body { display: grid; gap: 14px; justify-items: start; padding: 16px 20px 20px; }
+.ofi-card-body > .ballot-options, .ofi-card-body > .receipt, .ofi-card-body > label, .ofi-card-body > fieldset, .ofi-card-body > .form-row, .ofi-card-body > .ofi-actions, .verify-form { justify-self: stretch; }
+.ofi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ofi-empty, .ofi-loading { padding: 32px 20px; border: 1px dashed var(--line-2); border-radius: var(--r-l); color: var(--ink-2); text-align: center; }
+.censo { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-l); background: #fff; box-shadow: var(--shadow); }
+.censo > div { display: grid; } .censo > div small { color: var(--ink-3); } .censo > div strong { font: 700 18px var(--display); }
+.censo ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.censo li { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--r-m); background: var(--bg); color: var(--ink-3); }
+.censo li.is-in { background: var(--soft); color: var(--brand-dark); }
+.censo li span { margin-top: auto; padding-top: 8px; font-size: 11.5px; font-weight: 700; } .censo li.is-in span::before { content: '✓ '; }
+.ofi-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.ofi-tabs button { flex: none; min-height: 40px; padding: 8px 18px; border: 1px solid var(--line-2); border-radius: 99px; background: #fff; font-weight: 700; font-size: 13px; }
+.ofi-tabs button[aria-pressed='true'] { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.election-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.election-state { display: flex; gap: 8px; } .election-state .state-open { background: var(--ok-bg); color: var(--ok); } .election-state .state-draft { background: var(--warn-bg); color: var(--warn); }
+.ballot-options { display: grid; gap: 10px; }
+.ballot-question { display: grid; gap: 4px; padding: 14px; border-radius: var(--r-m); background: var(--soft); }
+.ballot-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; border: 1.5px solid var(--line-2); border-radius: var(--r-m); background: #fff; text-align: left; }
+.ballot-option > span:last-child { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.ballot-option small, .ballot-question small { color: var(--ink-2); }
+button.ballot-option:hover, .ballot-option[aria-checked='true'] { border-color: var(--brand); }
+.ballot-option[aria-checked='true'] { background: var(--soft); }
+.ballot-box { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1.5px solid var(--ink-2); border-radius: 8px; background: #fff; font-weight: 800; font-size: 17px; }
+.booth { display: grid; gap: 14px; justify-items: start; width: min(600px, 100%); margin: 0 auto; } .booth > .ofi-card, .booth-steps { justify-self: stretch; }
+.booth-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.booth-steps li { display: flex; flex: 1; justify-content: center; padding-top: 10px; border-top: 4px solid var(--line-2); color: var(--ink-3); font-size: 12px; font-weight: 700; } .booth-steps li span { display: none; }
+.booth-steps li[aria-current], .booth-steps li.is-done { border-color: var(--brand); } .booth-steps li[aria-current] { color: var(--brand); }
+.envelope { position: relative; justify-self: center; display: grid; justify-items: center; gap: 6px; width: min(340px, 100%); padding: 56px 20px 24px; overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--r-l); background: var(--soft); }
+.envelope::before { content: ''; position: absolute; inset: 0 0 auto; height: 44px; background: #ddd2fa; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.envelope .seal, .receipt .seal, .urn-box .seal { color: var(--brand); }
+.urn { justify-self: center; display: grid; justify-items: center; }
+.urn-envelope { width: 96px; height: 52px; border-radius: 8px; background: #cdbcf8; animation: urn-drop 1.6s ease-in-out infinite alternate; }
+.urn-box { display: grid; place-items: center; width: 200px; height: 130px; margin-top: 14px; border: 1px solid var(--line-2); border-top: 14px solid var(--brand-dark); border-radius: var(--r-m); background: var(--soft); }
+@keyframes urn-drop { from { transform: translateY(-6px); } to { transform: translateY(10px); } }
+.receipt { display: grid; justify-items: center; gap: 8px; padding: 20px 12px; text-align: center; } .receipt > strong { font: 700 22px var(--display); letter-spacing: .1em; overflow-wrap: anywhere; padding: 10px 16px; border: 1.5px dashed var(--line-2); border-radius: var(--r-m); } .receipt small { color: var(--ink-2); }
+.verify-form { display: flex; flex-wrap: wrap; gap: 10px; } .ofi-page .verify-form input { flex: 1; width: auto; min-width: 200px; }
+.ofi-page label { display: grid; gap: 6px; color: var(--ink-2); font-size: 12px; font-weight: 700; } .ofi-page label > * { color: var(--ink); font-size: 14px; font-weight: 400; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.election-form fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-m); } .election-form legend { padding: 0 6px; font-weight: 800; font-size: 13px; }
+
+.doc-overlay { position: fixed; inset: 0; z-index: 250; display: grid; justify-items: center; align-content: start; gap: 14px; padding: 16px; overflow: auto; background: rgb(20 10 40 / 88%); }
+.doc-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.doc-sheet { display: flex; flex-direction: column; width: min(794px, 100%); min-height: 1040px; padding: 12px; border-radius: 18px; background: #fff; text-align: left; }
+.doc-head { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 22px; border-radius: 12px 12px 0 0; background: var(--brand-dark); color: #fff; }
+.doc-head .seal { color: var(--on-dark); } .doc-head > div { flex: 1; min-width: 180px; } .doc-head small { color: var(--on-dark); } .doc-head h1 { font-size: 26px; }
+.doc-band { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 22px; background: var(--brand); color: #fff; font-size: 12.5px; font-weight: 700; }
+.doc-body { display: grid; gap: 16px; padding: 24px 12px; } .doc-body h2 { font-size: 22px; }
+.doc-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0; } .doc-dates div { padding: 12px; border-radius: var(--r-m); background: var(--bg); } .doc-dates dt { color: var(--ink-3); font-size: 11px; font-weight: 700; } .doc-dates dd { margin: 2px 0 0; font-weight: 700; } .doc-figures dd { font: 700 24px var(--display); }
+.doc-table { width: 100%; border-collapse: collapse; } .doc-table th { padding: 8px; border-bottom: 2px solid var(--ink); text-align: left; font-size: 11.5px; } .doc-table td { padding: 11px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.doc-bar { display: block; height: 6px; margin-top: 6px; border-radius: 99px; background: var(--brand); }
+.doc-verdict { padding: 14px; border-radius: var(--r-m); background: var(--soft); font-weight: 800; } .doc-note { color: var(--ink-2); font-size: 12px; }
+.doc-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .doc-signs span { display: flex; align-items: end; height: 84px; padding: 10px; border: 1px solid var(--line-2); border-radius: var(--r-m); font-size: 11px; font-weight: 700; }
+.doc-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding: 14px 20px; border-radius: 12px; background: var(--soft); text-align: center; } .doc-foot .seal { color: var(--brand); } .doc-foot div { display: grid; } .doc-foot strong { font: 700 17px var(--display); letter-spacing: .1em; }
+@media (max-width: 760px) {
+  .ofi-page { padding: 12px 12px 24px; gap: 14px; } .ofi-hero .seal { display: none; } .ofi-hero h1 { font-size: 24px; }
+  .censo ul { grid-template-columns: 1fr 1fr; } .ofi-actions > .ofi-btn { flex: 1; } .doc-head .seal { display: none; } .doc-foot .seal { display: none; } .doc-foot > div { margin: auto; }
+}
+@media print {
+  @page { size: A4; margin: 8mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:has(.doc-overlay) { background: #fff; } body:has(.doc-overlay) > #root, .doc-tools { display: none !important; }
+  .doc-overlay { position: static; display: block; padding: 0; overflow: visible; background: #fff; }
+  .doc-sheet { width: 100%; min-height: 272mm; padding: 0; } .doc-table tr, .ballot-option, .doc-signs { break-inside: avoid; }
+}
+/* Sello y densidad */
+.ofi-page { gap: 12px; padding-block: 14px 28px; } .ofi-hero { padding: 18px 22px; gap: 16px; } .ofi-hero .seal { width: 62px; height: 62px; color: #6c3fe0; }
+.ofi-card-head { padding: 15px 16px 0; } .ofi-card-body { gap: 10px; padding: 12px 16px 16px; } .censo { padding: 15px; gap: 10px; }
+.ofi-card-head .seal { color: var(--brand-dark); opacity: .9; } .envelope .seal, .receipt .seal, .urn-box .seal, .doc-foot .seal { color: var(--brand-dark); } .doc-head .seal { color: var(--brand); }
+@media (max-width: 760px) { .ofi-hero .seal, .doc-head .seal, .doc-foot .seal { display: none; } }

@@ -1,0 +1,16 @@
+{
+  "name": "PlacetaID",
+  "short_name": "PlacetaID",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2a0a6b",
+  "theme_color": "#2a0a6b",
+  "icons": [
+    {
+      "src": "/favi27plid.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

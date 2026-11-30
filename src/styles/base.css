@@ -1,0 +1,61 @@
+/* PlacetaID · sistema de diseño. Fondo claro, un acento morado, tarjetas limpias; rosetas solo en lo oficial. */
+:root {
+  --ink: #1c1233; --ink-2: #5d5575; --ink-3: #8a84a0;
+  --bg: #f6f5fa; --surface: #fff; --soft: #f0ecfb; --line: #e6e2f0; --line-2: #d3cde3;
+  --brand: #5b2bd9; --brand-dark: #2c1069; --brand-hover: #4a1fc0; --on-dark: #cfc2f5;
+  --ok: #0f7a4d; --ok-bg: #e5f5ed; --warn: #8a5a00; --warn-bg: #fdf1d8; --bad: #b3143d; --bad-bg: #fdeaef;
+  --r-s: 10px; --r-m: 14px; --r-l: 20px; --shadow: 0 1px 2px rgb(28 18 51 / 5%), 0 8px 24px -16px rgb(28 18 51 / 22%);
+  --body: 'Plus Jakarta Sans Variable', system-ui, sans-serif; --display: 'Sora Variable', var(--body);
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.55 var(--body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+h1 { font-size: clamp(26px, 3.4vw, 34px); } h2 { font-size: 18px; } h3 { font-size: 14px; }
+p { margin: 0; }
+small { font-size: 12px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+a { color: var(--brand); }
+img { max-width: 100%; }
+code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+:focus-visible { outline: 3px solid #8f6bf0; outline-offset: 2px; }
+input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: #fff; }
+input:focus, textarea:focus, select:focus { border-color: var(--brand); }
+textarea { resize: vertical; }
+input[type='checkbox'] { accent-color: var(--brand); width: 17px; height: 17px; }
+::placeholder { color: var(--ink-3); }
+
+/* Botones */
+.button-primary, .button-quiet, .ofi-btn, .lg .lg-btn, .ph-btn-primary, .ph-btn-ghost, .public-action, .admin-entry { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 18px; border: 1px solid transparent; border-radius: var(--r-s); font-size: 13.5px; font-weight: 700; text-decoration: none; transition: background .15s, border-color .15s; }
+.button-primary, .ofi-btn, .lg .lg-btn, .ph-btn-primary { background: var(--brand); color: #fff; }
+.button-primary:hover:not(:disabled), .ofi-btn:hover:not(:disabled), .lg .lg-btn:hover:not(:disabled), .ph-btn-primary:hover { background: var(--brand-hover); }
+.button-quiet, .ofi-btn-light, .ofi-btn.ofi-btn-light, .lg .lg-btn.lg-btn-quiet, .ph-btn-ghost, .admin-entry, .public-action { background: #fff; border-color: var(--line-2); color: var(--ink); }
+.button-quiet:hover:not(:disabled), .ofi-btn.ofi-btn-light:hover:not(:disabled), .lg .lg-btn.lg-btn-quiet:hover:not(:disabled), .ph-btn-ghost:hover, .admin-entry:hover, .public-action:hover { background: var(--soft); border-color: var(--brand); }
+.icon-button { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--r-s); color: var(--ink-2); position: relative; }
+.icon-button:hover { background: var(--soft); color: var(--brand); }
+.text-action, .ofi-link, .registration-back-link, .policy-footer button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; color: var(--brand); font-weight: 700; font-size: 13px; }
+
+/* Avisos y estados */
+.gateway-error, .ofi-error, .ofi-ok, .user-password-action-note, .admin-disallowed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); font-size: 13px; }
+.ofi-ok { background: var(--ok-bg); color: var(--ok); }
+.status-badge, .consent-status, .total-chip, .count-bubble, .simulator-tag, .local-only-tag, .json-chip, .sensitive-tag, .verified-label, .environment-pill, .election-state span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: var(--soft); color: var(--brand-dark); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.status-badge i, .environment-pill > span, .live-dot, .dot, .age-dot, .result-live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status-authorized, .consent-granted, .verified-label, .system-ready { background: var(--ok-bg); color: var(--ok); }
+.status-pending, .consent-pending, .system-checking, .system-migration { background: var(--warn-bg); color: var(--warn); }
+.status-disabled, .consent-denied, .system-offline { background: var(--bad-bg); color: var(--bad); }
+.consent-revoked { background: #eeedf2; color: var(--ink-2); }
+.loading-spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid var(--line-2); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.seal { flex: none; }
+/* Compacto y redondeado */
+:root { --r-s: 14px; --r-m: 18px; --r-l: 22px; }
+.button-primary, .button-quiet, .button-danger, .ofi-btn, .lg .lg-btn, .ph-btn-primary, .ph-btn-ghost, .public-action, .admin-entry, .home-hero .ph-btn-ghost { border-radius: 99px; }
+.icon-button { border-radius: 50%; }
+.seal { flex: none; }
+
+/* Lectura más cómoda y superficies sin bordes */
+body { font-size: 15px; background: #f4f2fb; } small { font-size: 12.5px; }
+.catalog-panel, .policy-panel, .users-list-panel, .user-detail-panel, .simulator-form, .simulator-result, .activity-panel, .permissions-panel, .metric-item, .ofi-card, .censo, .lg-panel, .lg-door, .registration-layout > *, .reset-card { border-color: transparent !important; }

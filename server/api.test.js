@@ -1,0 +1,137 @@
+// Pruebas de extremo a extremo de la pasarela contra un Supabase simulado.
+import test, { after, before, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import bcrypt from 'bcryptjs'
+import { startFakeSupabase } from './test/fake-supabase.js'
+
+const db = await startFakeSupabase()
+Object.assign(process.env, {
+  SUPABASE_URL: db.url,
+  SUPABASE_SERVICE_KEY: 'test-service-key',
+  PLID27_SESSION_SECRET: 's'.repeat(40),
+  PLID27_ENCRYPTION_KEY: 'e'.repeat(40),
+  PLACETAID_V27_ADMIN_KEY: 'clave-admin-de-prueba',
+  PLACETAID_V27_DEVICE_KEY: '', // sin puente PL26: se verifica el hash local
+})
+const { createApp } = await import('./app.js')
+const { encryptSecret, hashToken } = await import('./security.js')
+
+const DIP = '12345678Z'
+const PASSWORD = 'Abcdef12'
+const CALLBACK = 'https://app.example.test/callback'
+let server, base, address = 0
+
+before(async () => {
+  server = createApp({ trustProxy: 1 }).listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+  base = `http://127.0.0.1:${server.address().port}/api`
+})
+after(() => { server.close(); db.close() })
+
+beforeEach(async () => {
+  for (const key of Object.keys(db.tables)) delete db.tables[key]
+  Object.assign(db.tables, {
+    solicitantes: [{ id: 1, dip: DIP, nombre_real: 'Lucía Ríos', email: 'l@example.test', fecha_nacimiento: '1990-01-01', rol: 'miembro', estado: 'activo', lista_negra: 0 }],
+    plid_v27_legacy_credentials: [{ user_id: 1, password_hash: await bcrypt.hash(PASSWORD, 4) }],
+    plid_v27_legal_acceptances: ['terms', 'privacy'].map((document_type) => ({ user_id: 1, document_type, version: 'v27-2026-10' })),
+    plid_v27_integrations: [{ id: 'app-1', client_id: 'plid27_test', client_secret_hash: hashToken('secreto'), name: 'Nexe', status: 'authorized', min_age: 0, allowed_roles: ['miembro'], redirect_uris: [CALLBACK], scopes: { dip: 'required' } }],
+    plid_v27_services: [{ id: 'svc-1', app_id: 'app-1', service_key: 'general', name: 'General', enabled: true, min_age: 0, allowed_roles: ['miembro'] }],
+  })
+})
+
+const setScopes = (scopes) => { db.tables.plid_v27_integrations[0].scopes = scopes }
+
+async function call(path, { method = 'GET', body, headers = {} } = {}) {
+  address += 1 // cada petición simula un cliente distinto para no agotar los límites
+  const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `10.0.${address >> 8}.${address & 255}`, ...headers }, body: body && JSON.stringify(body) })
+  return { status: response.status, headers: response.headers, body: await response.json() }
+}
+const login = () => call('/public/password-authenticate', { method: 'POST', body: { dip: DIP, password: PASSWORD, clientId: 'plid27_test', redirectUri: CALLBACK, serviceKey: 'general', state: 'x'.repeat(400) } })
+const exchange = (redirectUrl) => call('/public/exchange', { method: 'POST', body: { client_id: 'plid27_test', client_secret: 'secreto', code: new URL(redirectUrl).searchParams.get('code'), redirect_uri: CALLBACK } })
+const consent = (step, decision, token = step.pollToken) => call('/public/consents', { method: 'POST', headers: { 'X-PLID-Poll-Token': token }, body: { requestId: step.requestId, field: 'dip', decision } })
+
+test('DIP obligatorio: se devuelve en el canje sin pedir consentimiento y queda auditado', async () => {
+  const result = await login()
+  assert.equal(result.body.stage, 'complete')
+  assert.equal(new URL(result.body.redirectUrl).searchParams.get('state'), 'x'.repeat(400))
+  const exchanged = await exchange(result.body.redirectUrl)
+  assert.equal(exchanged.body.claims.dip, DIP)
+  assert.equal(db.tables.plid_v27_consents?.length || 0, 0)
+  assert.ok(db.tables.plid_v27_audit.some((row) => row.event_type === 'required_data_disclosed'))
+  assert.equal((await exchange(result.body.redirectUrl)).status, 400, 'el código es de un solo uso')
+})
+
+test('DIP obligatorio: un rechazo anterior no lo retiene', async () => {
+  db.tables.plid_v27_consents = [{ user_id: 1, app_id: 'app-1', field: 'dip', status: 'denied', updated_at: new Date().toISOString() }]
+  const result = await login()
+  assert.equal((await exchange(result.body.redirectUrl)).body.claims.dip, DIP)
+})
+
+for (const [decision, expected] of [['granted', DIP], ['denied', undefined]]) {
+  test(`DIP «si acepta»: decisión ${decision}`, async () => {
+    setScopes({ dip: true })
+    const step = (await login()).body
+    assert.equal(step.stage, 'consent_required')
+    assert.equal((await consent(step, decision, 'falso')).status, 401)
+    const done = (await consent(step, decision)).body
+    assert.equal((await exchange(done.redirectUrl)).body.claims.dip, expected)
+  })
+}
+
+test('DIP «nunca»: no se devuelve', async () => {
+  setScopes({ dip: false })
+  const result = await login()
+  assert.equal((await exchange(result.body.redirectUrl)).body.claims.dip, undefined)
+})
+
+test('la vista previa anuncia el DIP obligatorio', async () => {
+  const preview = await call(`/public/authorize/preview?client_id=plid27_test&redirect_uri=${encodeURIComponent(CALLBACK)}`)
+  assert.deepEqual(preview.body.disclosure.required, ['dip'])
+  assert.deepEqual(preview.body.disclosure.optional, [])
+})
+
+test('Autentificador: exige pollToken y la solicitud solo se completa una vez', async () => {
+  const secret = 'JBSWY3DPEHPK3PXP'
+  db.tables.plid_v27_devices = [{ id: 'd1', user_id: 1, method: 'authenticator', active: true, revoked_at: null, expires_at: '2999-01-01T00:00:00Z' }]
+  db.tables.plid_v27_authenticators = [{ user_id: 1, enabled: true, secret_encrypted: encryptSecret(secret) }]
+  const identified = (await call('/public/identify', { method: 'POST', body: { dip: DIP, clientId: 'plid27_test', redirectUri: CALLBACK } })).body
+  assert.equal(identified.method, 'authenticator')
+
+  // TOTP de referencia (RFC 6238) calculado de forma independiente.
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
+  const digest = createHmac('sha1', Buffer.from('48656c6c6f21deadbeef', 'hex')).update(counter).digest()
+  const offset = digest.at(-1) & 15
+  const code = String((digest.readUInt32BE(offset) & 0x7fffffff) % 1e6).padStart(6, '0')
+
+  const done = await call('/public/authenticate', { method: 'POST', body: { requestId: identified.requestId, code } })
+  assert.equal(done.status, 200)
+  assert.equal(done.body.stage, 'complete')
+  const path = `/public/auth-requests/${identified.requestId}`
+  assert.equal((await call(path)).status, 401)
+  assert.equal((await call(path, { headers: { 'X-PLID-Poll-Token': identified.pollToken } })).status, 410)
+  assert.equal(db.tables.plid_v27_oauth_codes.length, 1)
+})
+
+test('Administración valida la política y el titular no puede revocar un dato obligatorio', async () => {
+  const session = await call('/admin/session', { method: 'POST', body: { key: 'clave-admin-de-prueba' } })
+  const headers = { Authorization: `Bearer ${session.body.token}` }
+  const patch = (body) => call('/admin/apps/app-1', { method: 'PATCH', headers, body })
+  assert.equal((await patch({ scopes: { email: 'required' } })).status, 400)
+  assert.equal((await patch({ redirect_uris: ['http://malo.example.test'] })).status, 400)
+  const saved = await patch({ scopes: { dip: 'required' } })
+  assert.equal(saved.body.scopes.dip, 'required')
+  assert.equal(saved.body.services.length, 1)
+
+  db.tables.plid_v27_sessions = [{ token_hash: hashToken('sesion'), user_id: 1, expires_at: '2999-01-01T00:00:00Z', revoked_at: null }]
+  const revoke = await call('/public/session/consents', { method: 'PATCH', headers: { Cookie: 'plid_v27=sesion' }, body: { appId: 'app-1', field: 'dip', decision: 'revoked' } })
+  assert.equal(revoke.body.error, 'FIELD_REQUIRED')
+})
+
+test('cargar la pasarela no consume los intentos de contraseña', async () => {
+  const headers = { 'X-Forwarded-For': '203.0.113.9' }
+  for (let index = 0; index < 10; index += 1) await call(`/public/authorize/preview?client_id=plid27_test&redirect_uri=${encodeURIComponent(CALLBACK)}`, { headers })
+  const result = await call('/public/password-authenticate', { method: 'POST', headers, body: { dip: DIP, password: PASSWORD } })
+  assert.equal(result.status, 200)
+})
