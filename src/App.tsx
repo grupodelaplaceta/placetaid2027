@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
-import { Smile,
+import { Star,
   Activity,
   AppWindow,
   ArrowDownUp,
@@ -990,7 +990,7 @@ function App() {
       return
     }
     if (payload.stage === 'denied') {
-      setGatewayError(payload.reason ? `PlacetaID denegó el acceso (${payload.reason}).` : 'PlacetaID denegó el acceso.')
+      setGatewayError(payload.reason === 'MINOR_GATEWAY_ONLY' ? payload.message || 'Las cuentas de menores solo sirven para entrar en aplicaciones.' : payload.reason ? `PlacetaID denegó el acceso (${payload.reason}).` : 'PlacetaID denegó el acceso.')
       return
     }
     setGatewayError(payload.message || 'La autenticación no se ha completado.')
@@ -1692,10 +1692,14 @@ function App() {
     if (gatewayStage === 'legal') return renderLegalStep()
     if (gatewayStage === 'consent') return renderConsentStep()
     if (gatewayStage === 'authenticated') return renderDoneStep()
+    // Sin una aplicación que pida el acceso, una cuenta Junior no tiene dónde entrar.
+    if (!initialGatewayRequest.bound) return <div className="lg-form">
+      <h2 className="lg-h2">Entra desde tu juego o actividad</h2>
+      <p className="lg-lead">Con Placeta Junior no se entra aquí. Abre la aplicación que quieras usar y pulsa en ella el botón para identificarte.</p>
+      <button type="button" className="lg-btn" onClick={backToChooser}><ArrowLeft size={18} />Volver</button>
+    </div>
     return <form className="lg-form" onSubmit={submitJuniorLogin} noValidate>
-      <span className="lg-hello" aria-hidden="true"><Smile size={34} /></span>
-      <h2 className="lg-h2">¡Hola! ¿Jugamos?</h2>
-      <p className="lg-lead">Escribe tu DIP y tu contraseña para entrar en Placeta Junior.</p>
+      <h2 className="lg-h2">Escribe tus datos</h2>
       <label className="lg-label" htmlFor="lg-jr-dip">Tu DIP</label>
       <input id="lg-jr-dip" className="lg-input lg-input-dip" value={gatewayDip} onChange={(event) => { setGatewayDip(event.target.value.toUpperCase()); setGatewayError('') }} placeholder="12345678Z" maxLength={11} autoComplete="username" autoFocus />
       {renderPasswordField('lg-jr-password', 'Tu contraseña')}
@@ -1759,15 +1763,25 @@ function App() {
       const juniorStep = gatewayStage === 'entry' ? 0 : gatewayStage === 'authenticated' ? 2 : 1
       return <div className={wrapClass} style={revealStyle} data-stage={gatewayStage}>
         <div className="lg-stripe" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-        <div className="lg-confetti" aria-hidden="true">{Array.from({ length: 10 }, (_, index) => <i key={index} />)}</div>
-        {top}
+        <header className="lg-jr-bar">
+          <div>
+            <img src="/placeta-junior-logo.png" alt="Placeta Junior" />
+            {!loginAuthed && <button type="button" className="lg-jr-back" onClick={backToChooser}><ArrowLeft size={18} />Cambiar de cuenta</button>}
+          </div>
+        </header>
         <div className="lg-junior-stage">
-          <img className="lg-logo" src="/placeta-junior-logo.png" alt="Placeta Junior" />
-          <ol className="lg-pills" aria-label="Pasos para entrar">
-            {['Entrar', 'Permisos', 'Listo'].map((label, index) => <li key={label} className={index < juniorStep ? 'is-done' : index === juniorStep ? 'is-current' : ''} aria-current={index === juniorStep ? 'step' : undefined}>{label}</li>)}
-          </ol>
+          <div className="lg-jr-hero">
+            <span className="lg-jr-tag"><Star size={18} />¡Hola, explorador!</span>
+            <h1>Tu próxima aventura <em>empieza aquí</em></h1>
+            <p>{initialGatewayRequest.bound ? 'Entra con tu cuenta y vuelve a jugar. Si te atascas, pide ayuda a una persona mayor.' : 'Tu cuenta Junior sirve para entrar en tus juegos y actividades.'}</p>
+            {initialGatewayRequest.bound && <ol className="lg-pills" aria-label="Pasos para entrar">
+              {['Entrar', 'Permisos', 'Listo'].map((label, index) => <li key={label} className={index < juniorStep ? 'is-done' : index === juniorStep ? 'is-current' : ''} aria-current={index === juniorStep ? 'step' : undefined}>{label}</li>)}
+            </ol>}
+          </div>
+          <div className="lg-jr-side">
           {renderLoginRequest()}
           <main className="lg-panel" key={gatewayStage}>{renderJuniorStage()}</main>
+          </div>
         </div>
         {statusLine}
       </div>

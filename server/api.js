@@ -258,6 +258,15 @@ function requireDeviceEnrollmentKey(req, res, next) {
   next()
 }
 
+// Los menores solo usan PlacetaID para entrar en aplicaciones: no abren sesión de titular
+// ni ven su DIP digital. Sin edad conocida se aplica la misma restricción.
+const ADULT_AGE = 18
+function isMinor(user) {
+  const age = user ? calculateAge(user) : null
+  return age === null || age < ADULT_AGE
+}
+const MINOR_MESSAGE = 'Las cuentas de menores solo sirven para entrar en aplicaciones desde la pasarela.'
+
 async function requireUserSession(req, res, next) {
   const cookie = String(req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('plid_v27='))
   const token = cookie?.slice('plid_v27='.length)
@@ -271,6 +280,8 @@ async function requireUserSession(req, res, next) {
     if (!session || session.revoked_at || Date.parse(session.expires_at) <= Date.now()) {
       return fail(res, 401, 'USER_SESSION_EXPIRED', 'La sesión de PlacetaID ha caducado.')
     }
+    // Cerrar sesión siempre está permitido.
+    if (req.path !== '/public/logout' && isMinor(await getUserById(session.user_id))) return fail(res, 403, 'MINOR_GATEWAY_ONLY', MINOR_MESSAGE)
     req.userId = session.user_id
     next()
   } catch (error) { handleDbError(res, error) }
@@ -1384,6 +1395,7 @@ async function completeAuthorizedRequest(request, res) {
   if (legalError) throw legalError
   const status = controls?.status || 'active'
   if (status !== 'active' && status !== 'restricted') return { stage: 'denied', reason: 'ACCOUNT_NOT_ACTIVE', login_correct: false }
+  if (!request.app_id && isMinor(user)) return { stage: 'denied', reason: 'MINOR_GATEWAY_ONLY', message: MINOR_MESSAGE, login_correct: false }
   const legalAccepted = new Set((legal || []).map((item) => `${item.document_type}:${item.version}`))
   const legalRequired = [{ type: 'terms', version: 'v27-2026-10' }, { type: 'privacy', version: 'v27-2026-10' }].filter((item) => !legalAccepted.has(`${item.type}:${item.version}`))
   if (legalRequired.length) return { stage: 'legal_required', requestId: request.id, pollToken: createPollToken(request.id), documents: legalRequired }

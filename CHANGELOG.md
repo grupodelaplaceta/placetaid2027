@@ -2,7 +2,8 @@
 
 ## 2026-11-30 (acceso y DIP)
 
-- Login de Placeta Junior más infantil y colorido.
+- Login de Placeta Junior con el estilo de la web de Placeta Junior (Fredoka, barra morada, botón naranja).
+- **Menores de 18 años** (o sin edad conocida): solo pueden identificarse en aplicaciones a través de la pasarela. No abren sesión de titular, no ven el DIP digital y no votan en la web.
 - Selector de identificación rediseñado con cabecera oficial del Grupo de La Placeta.
 - Foto en el DIP digital: la sube Administración y no se comparte con aplicaciones. Requiere la migración `20261201`.
 - Se recomienda activar el Autentificador al entrar con contraseña y en la cartera.

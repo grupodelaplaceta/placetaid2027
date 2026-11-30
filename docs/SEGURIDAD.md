@@ -26,3 +26,7 @@ Detectados al revisar el código y **no corregidos**, porque cambiarlos puede ro
 | 6 | Los límites de intentos son en memoria: en serverless no se comparten entre instancias | Toda la API |
 | 7 | No hay PKCE (existen las columnas, pero no se usa) | Flujo de autorización |
 | 8 | `PATCH /admin/services/:id` no valida tipos antes de escribir | Administración |
+
+## Cuentas de menores
+
+Las cuentas de menores de 18 años, y las que no tienen edad registrada, solo sirven para identificarse en una aplicación desde la pasarela. El servidor no les crea sesión de titular y rechaza con `MINOR_GATEWAY_ONLY` las sesiones anteriores. Por ello no acceden al DIP digital, a sus datos ni a las votaciones web.
