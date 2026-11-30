@@ -19,6 +19,14 @@ import { createPhotoRoutes } from './photos.js'
 
 export const api = Router()
 
+// Funciones añadidas: si falta su migración dejan de funcionar ellas, nunca el acceso.
+const optionalTables = [
+  ['plid_v27_elections', 'verification_code'],
+  ['plid_v27_election_participation', 'receipt'],
+  ['plid_v27_election_ballots', 'choice'],
+  ['plid_v27_photos', 'image'],
+]
+
 const migrationTables = [
   ['plid_v27_integrations', 'status'],
   ['plid_v27_integrations', 'logo_url'],
@@ -40,10 +48,6 @@ const migrationTables = [
   ['plid_v27_password_reset_links', 'token_hash'],
   ['plid_v27_presentations', 'code_hash'],
   ['plid_v27_legal_acceptances', 'context'],
-  ['plid_v27_elections', 'verification_code'],
-  ['plid_v27_election_participation', 'receipt'],
-  ['plid_v27_election_ballots', 'choice'],
-  ['plid_v27_photos', 'image'],
   ['rsp_votaciones', 'opciones'],
   ['rsp_registro_votos', 'votacion_id'],
   ['rsp_documentos', 'contenido'],
@@ -308,16 +312,18 @@ async function getAppAndServices(appId) {
 
 api.get('/health', async (_req, res) => {
   if (!supabaseReady) return res.status(503).json({ ok: false, code: 'SUPABASE_NOT_CONFIGURED' })
-  const checks = await Promise.all(migrationTables.map(async ([table, column]) => {
+  const check = async ([table, column]) => {
     const { error } = await supabase.from(table).select(column).limit(1)
     return { table, ready: !error, code: error?.code }
-  }))
-  const missing = checks.filter((check) => !check.ready)
+  }
+  const [checks, optional] = await Promise.all([Promise.all(migrationTables.map(check)), Promise.all(optionalTables.map(check))])
+  const missing = checks.filter((item) => !item.ready)
   res.status(missing.length ? 503 : 200).json({
     ok: missing.length === 0,
     database: 'supabase',
     migrationRequired: missing.length > 0,
     missingTables: missing.map((item) => item.table),
+    missingOptionalTables: optional.filter((item) => !item.ready).map((item) => item.table),
     securityConfigured: Object.values(getSecurityConfiguration()).every(Boolean),
     deviceBridgeConfigured: String(process.env.PLACETAID_V27_DEVICE_KEY || '').length >= 32,
     passwordLoginEnabled: process.env.PLACETAID_V27_PASSWORD_LOGIN_ENABLED !== 'false',

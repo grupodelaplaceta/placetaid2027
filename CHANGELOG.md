@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-11-30 (corrección)
+
+- Las migraciones de votaciones y fotos ya no bloquean el acceso si están pendientes (`/api/health` las lista en `missingOptionalTables`).
+
 ## 2026-11-30 (acceso y DIP)
 
 - Login de Placeta Junior con el estilo de la web de Placeta Junior (Fredoka, barra morada, botón naranja).
