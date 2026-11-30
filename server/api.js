@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { supabase, supabaseReady } from './supabase.js'
-import { createPollToken, createRandomToken, decryptSecret, encryptSecret, getSecurityConfiguration, hashToken, isValidDip, normalizeDip, secureEquals, signSession, verifyPollToken, verifySession, verifyTotp } from './security.js'
+import { createPollToken, createRandomToken, decryptSecret, encryptSecret, getSecurityConfiguration, hashToken, isValidDip, normalizeDip, secureEquals, signSession, verifyPollToken, verifySession, verifyTotp, createIdentityProof, readIdentityProof } from './security.js'
 import { buildClaims, consentFields, describeDisclosure, parseScopes, PROTECTED_FIELDS, requiredFields, SHAREABLE_FIELDS, scopeMode } from './disclosure.js'
 import {
   buildPasswordResetUrl,
@@ -1510,11 +1510,31 @@ api.post('/public/exchange', exchangeLimiter, async (req, res) => {
       .eq('redirect_uri', redirectUri)
       .is('consumed_at', null)
       .gt('expires_at', now)
-      .select('claims')
+      .select('claims,user_id')
       .maybeSingle()
     if (error) throw error
     if (!grant) return fail(res, 400, 'INVALID_OR_EXPIRED_CODE', 'El código ya se utilizó, ha caducado o no coincide con la solicitud.')
-    res.json({ login_correct: true, claims: grant.claims })
+    // Solo si la aplicación recibe el DIP: permite demostrar la identidad ante otros servicios del Grupo.
+    const identity = grant.claims?.dip ? createIdentityProof({ userId: grant.user_id, appId: app.id }) : null
+    res.json({ login_correct: true, claims: grant.claims, ...(identity ? { identity_proof: identity.proof, identity_proof_expires_at: identity.expiresAt } : {}) })
+  } catch (error) { handleDbError(res, error) }
+})
+
+// Un servicio del Grupo pregunta de quién es un comprobante. Se vuelve a mirar el estado de la cuenta y de la aplicación.
+api.post('/public/identity-proof/verify', exchangeLimiter, async (req, res) => {
+  const data = readIdentityProof(req.body?.proof)
+  const invalid = () => fail(res, 401, 'INVALID_IDENTITY_PROOF', 'El comprobante no es válido o ha caducado.')
+  if (!data) return invalid()
+  try {
+    const [{ data: app, error: appError }, user, { data: controls, error: controlsError }] = await Promise.all([
+      supabase.from('plid_v27_integrations').select('status').eq('id', data.app).maybeSingle(),
+      getUserById(data.sub),
+      supabase.from('plid_v27_user_security').select('status').eq('user_id', data.sub).maybeSingle(),
+    ])
+    if (appError) throw appError
+    if (controlsError) throw controlsError
+    if (app?.status !== 'authorized' || !user || Number(user.lista_negra) === 1 || !['activo', 'active', ''].includes(String(user.estado || '').toLowerCase()) || (controls?.status || 'active') !== 'active') return invalid()
+    res.json({ ok: true, dip: normalizeDip(user.dip) })
   } catch (error) { handleDbError(res, error) }
 })
 

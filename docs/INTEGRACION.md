@@ -73,6 +73,12 @@ Respuesta con DIP obligatorio:
 
 Con «Si acepta» tu aplicación debe funcionar (o rechazar el acceso con un mensaje claro) cuando el dato no llega. Con «Obligatorio», el `dip` llega en todo canje correcto.
 
+## Comprobante de identidad
+
+Si el canje devuelve el DIP, incluye además `identity_proof` (8 horas) e `identity_proof_expires_at`. Sirve para que otro servicio del Grupo (por ejemplo, el selector de cuentas de Placeta One) confirme quién se identificó, sin pedir otro acceso. **No es una sesión**: no da acceso a PlacetaID. Guárdalo cifrado y solo en tu servidor.
+
+El servicio lo comprueba con `POST /api/public/identity-proof/verify` y `{ "proof": "…" }`; la respuesta es `{ "ok": true, "dip": "…" }`, o `401` si ha caducado o la cuenta o la aplicación están bloqueadas.
+
 ## Nexe
 
 Nexe inicia el flujo en `/api/placetaid-login`, recibe el código en `https://nexe-web-plan2027.vercel.app/auth/callback` y lo canjea en su servidor con `PLACETAID_CLIENT_SECRET`. Para que reciba siempre el DIP, selecciona en su ficha **DIP → Obligatorio**. Nexe solo abre sesión a un perfil ya registrado y activo; autenticarse con PlacetaID no marca la verificación RSP.

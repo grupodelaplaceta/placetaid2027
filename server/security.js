@@ -85,6 +85,27 @@ export function verifyPollToken(requestId, token) {
   return sessionSecretReady() && secureEquals(createPollToken(requestId), token)
 }
 
+// Comprobante de identidad: prueba temporal de que una persona acaba de identificarse en una aplicación. No es una sesión.
+// Se firma con una clave derivada para que nunca valga como token de sesión ni de administración.
+const identityKey = () => crypto.createHmac('sha256', sessionSecret).update('plid-identity-proof-v1').digest()
+const signIdentity = (body) => crypto.createHmac('sha256', identityKey()).update(`plidp.${body}`).digest('base64url')
+
+export function createIdentityProof({ userId, appId }, expiresInSeconds = 8 * 60 * 60) {
+  if (!sessionSecretReady()) throw new Error('SESSION_SECRET_NOT_CONFIGURED')
+  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds
+  const body = Buffer.from(JSON.stringify({ sub: userId, app: appId, exp })).toString('base64url')
+  return { proof: `plidp.${body}.${signIdentity(body)}`, expiresAt: new Date(exp * 1000).toISOString() }
+}
+
+export function readIdentityProof(proof) {
+  const [prefix, body, signature, extra] = String(proof || '').split('.')
+  if (!sessionSecretReady() || prefix !== 'plidp' || !body || !signature || extra !== undefined || !secureEquals(signIdentity(body), signature)) return null
+  try {
+    const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
+    return data.exp > Date.now() / 1000 ? data : null
+  } catch { return null }
+}
+
 export function signSession(payload, expiresInSeconds = 8 * 60 * 60) {
   if (!sessionSecretReady()) throw new Error('SESSION_SECRET_NOT_CONFIGURED')
   const now = Math.floor(Date.now() / 1000)

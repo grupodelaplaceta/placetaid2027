@@ -1,5 +1,9 @@
 # Cambios
 
+## Sin publicar
+
+- El canje devuelve un comprobante de identidad temporal cuando incluye el DIP, y `/public/identity-proof/verify` lo comprueba.
+
 ## 2026-11-30 (corrección)
 
 - Las migraciones de votaciones y fotos ya no bloquean el acceso si están pendientes (`/api/health` las lista en `missingOptionalTables`).

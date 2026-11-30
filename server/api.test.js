@@ -79,10 +79,25 @@ for (const [decision, expected] of [['granted', DIP], ['denied', undefined]]) {
   })
 }
 
+test('comprobante de identidad: solo con DIP, no vale como sesión y respeta el bloqueo', async () => {
+  const exchanged = (await exchange((await login()).body.redirectUrl)).body
+  const verify = (proof) => call('/public/identity-proof/verify', { method: 'POST', body: { proof } })
+  assert.equal((await verify(exchanged.identity_proof)).body.dip, DIP)
+  assert.equal((await verify(`${exchanged.identity_proof}x`)).status, 401)
+  assert.equal((await verify('a.b.c')).status, 401)
+  const bearer = { Authorization: `Bearer ${exchanged.identity_proof}` }
+  assert.equal((await call('/auth/session', { headers: bearer })).status, 401)
+  assert.equal((await call('/admin/apps', { headers: bearer })).status, 401)
+  db.tables.solicitantes[0].lista_negra = 1
+  assert.equal((await verify(exchanged.identity_proof)).status, 401)
+})
+
 test('DIP «nunca»: no se devuelve', async () => {
   setScopes({ dip: false })
   const result = await login()
-  assert.equal((await exchange(result.body.redirectUrl)).body.claims.dip, undefined)
+  const sin = (await exchange(result.body.redirectUrl)).body
+  assert.equal(sin.claims.dip, undefined)
+  assert.equal(sin.identity_proof, undefined)
 })
 
 test('la vista previa anuncia el DIP obligatorio', async () => {
