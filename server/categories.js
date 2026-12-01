@@ -11,4 +11,5 @@ export const CATEGORIES = {
   junta: { label: 'Junta', prefix: 'JU', rule: 'Administración y moderación', allows: (user) => JUNTA_ROLES.includes(role(user)) },
 }
 
-export const eligibleCategories = (user, age) => Object.keys(CATEGORIES).filter((key) => CATEGORIES[key].allows(user, age))
+// Las cuentas de visitante (entre ellas las del alta pública, sin verificar) no votan.
+export const eligibleCategories = (user, age) => role(user) === 'visitante' ? [] : Object.keys(CATEGORIES).filter((key) => CATEGORIES[key].allows(user, age))

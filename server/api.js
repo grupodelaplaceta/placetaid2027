@@ -16,8 +16,11 @@ import {
 import { legacyApi } from './legacy/api.js'
 import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
+import { createRegistrationRoutes } from './registration.js'
 
 export const api = Router()
+
+api.use(createRegistrationRoutes())
 
 // Funciones añadidas: si falta su migración dejan de funcionar ellas, nunca el acceso.
 const optionalTables = [

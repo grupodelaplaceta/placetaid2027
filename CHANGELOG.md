@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Alta pública `POST /api/public/register`: crea una identidad activa con DIP y contraseña, sin correo. Solo 16 años o más. Rol `visitante` salvo `PLACETAID_V27_REGISTRATION_ROLE=miembro`.
+- Las identidades con rol `visitante` no entran en ningún censo de votación.
 - El canje devuelve un comprobante de identidad temporal cuando incluye el DIP, y `/public/identity-proof/verify` lo comprueba.
 
 ## 2026-11-30 (corrección)

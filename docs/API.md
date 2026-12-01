@@ -68,3 +68,11 @@ Se envía en la cabecera `X-PLID-Poll-Token`. Solo lo recibe quien inició la so
 
 - `/internal/devices/*` y `/internal/legacy/credentials/import`: servidor a servidor, cabecera `X-PlacetaID-Device-Key`.
 - `/auth/fase1`, `/auth/session`, `/mobil/*`: contrato PL26/RSP en `server/legacy/api.js` (cabecera `Deprecation: true`). Los `/admin/documentos*`, `/admin/votaciones*` y `/admin/cambiar-password` usan `x-api-key`.
+
+## Alta pública
+
+`POST /api/public/register` · 10 intentos por hora e IP (en memoria de cada instancia).
+
+Cuerpo: `name`, `surname`, `birthDate` (AAAA-MM-DD), `password`, `acceptPrivacy: true`. Los términos se aceptan en la pasarela en el primer acceso. Respuesta `201`: `{ "ok": true, "dip": "…" }`.
+
+Solo responde con CORS a `PLACETAID_V27_REGISTRATION_ORIGINS`. No verifica identidad ni correo: el control de origen no frena peticiones desde un servidor.
