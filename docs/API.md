@@ -73,6 +73,8 @@ Se envía en la cabecera `X-PLID-Poll-Token`. Solo lo recibe quien inició la so
 
 `POST /api/public/register` · 10 intentos por hora e IP (en memoria de cada instancia).
 
-Cuerpo: `name`, `surname`, `birthDate` (AAAA-MM-DD), `password`, `acceptPrivacy: true`. Los términos se aceptan en la pasarela en el primer acceso. Respuesta `201`: `{ "ok": true, "dip": "…" }`.
+Cuerpo: `name`, `surname`, `birthDate` (AAAA-MM-DD), `password`, `encryptedDocument`, `acceptPrivacy: true`. Los términos se aceptan en la pasarela en el primer acceso. Respuesta `201`: `{ "ok": true, "dip": "…" }`.
+
+`encryptedDocument` es el DNI/NIE cifrado con RSA-OAEP (SHA-256), en base64, usando la clave de `GET /api/public/register/key`. El servidor comprueba formato y letra, guarda solo un HMAC-SHA256 y responde `409 DOCUMENT_ALREADY_REGISTERED` si ya existe. No comprueba que el documento exista ni quién es su titular. Requiere la migración `20261202_placetaid_v27_identity_documents.sql`.
 
 Solo responde con CORS a `PLACETAID_V27_REGISTRATION_ORIGINS`. No verifica identidad ni correo: el control de origen no frena peticiones desde un servidor.

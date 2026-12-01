@@ -52,6 +52,7 @@ export async function startFakeSupabase() {
           if (!String(req.headers.prefer).includes('ignore-duplicates')) result.push(Object.assign(existing, input))
           continue
         }
+        if (name === 'plid_v27_identity_documents' && rows.some((row) => row.document_hash === input.document_hash)) return fail(409, '23505', 'duplicate key')
         const row = { ...(defaults[name]?.() || { id: randomUUID() }), ...input }
         rows.push(row)
         result.push(row)
