@@ -176,7 +176,7 @@ const initialIntegrations: Integration[] = [
     services: [
       { id: 'ventajas', name: 'Ventajas', description: 'Catálogo de descuentos', enabled: true, minAge: 16, roles: ['miembro'] },
       { id: 'eventos', name: 'Eventos', description: 'Inscripción a actividades', enabled: true, minAge: 16, roles: ['miembro'] },
-      { id: 'suscripcion', name: 'Suscripción', description: 'Gestión del plan joven', enabled: true, minAge: 18, roles: ['miembro'] },
+      { id: 'suscripcion', name: 'Suscripción', description: 'Gestión del plan joven', enabled: true, minAge: 16, roles: ['miembro'] },
     ],
   },
   {
