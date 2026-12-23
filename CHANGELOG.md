@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Pasarela rehecha: la aplicación que pide el acceso y los pasos van junto al formulario, también al elegir tipo de cuenta; el DIP obligatorio se anuncia a la vista y la lista completa queda plegada; en móvil la cabecera se recoge al avanzar.
 - Sistema visual 2027 del Grupo: tipografía Sora, paleta oficial, roseta y logotipos nuevos; portada, pasarela de escritorio a dos columnas, pie y consola renovados.
 - La clave de Administración se pide en un formulario propio (antes, un cuadro del navegador que la mostraba en claro).
 - Retirados los controles sin función de la consola (notificaciones, centro de ayuda, configuración global, «más opciones»).

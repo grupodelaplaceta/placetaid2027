@@ -2,15 +2,9 @@
 .lg { display: flex; flex: 1; flex-direction: column; min-height: 100dvh; background: var(--bg); }
 .public-shell:has(.tabbar) .lg { min-height: calc(100dvh - 76px); }
 .lg h1, .lg h2, .lg p, .lg ol, .lg ul { margin: 0; padding: 0; } .lg ol, .lg ul { list-style: none; }
-.lg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px max(16px, calc((100% - 1040px) / 2)); background: #fff; border-bottom: 1px solid var(--line); }
 .lg-top-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-left: auto; }
 .lg-link, .lg-back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--brand); font-size: 13px; font-weight: 700; text-decoration: none; }
 .lg-group-logo { height: 46px; width: auto; filter: brightness(0) saturate(100%) invert(10%) sepia(52%) saturate(4000%) hue-rotate(250deg); }
-.lg-choose-main { position: relative; width: min(760px, 100%); margin: 0 auto; padding: clamp(28px, 7vh, 72px) 16px 24px; text-align: center; }
-.lg-watermark { display: block; margin: 0 auto 14px; width: 64px; height: 64px; color: var(--brand); }
-.lg-choose-title { font-size: clamp(28px, 5vw, 42px); }
-.lg-choose-lead { margin-top: 8px !important; color: var(--ink-2); font-size: 15px; }
-.lg-choose-app { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px !important; padding: 8px 14px !important; border-radius: 99px; background: var(--soft); color: var(--brand-dark); font-weight: 700; font-size: 13px; }
 .lg-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; text-align: left; }
 .lg-door { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: #fff; text-align: left; box-shadow: var(--shadow); }
 .lg-door:hover { border-color: var(--brand); }
@@ -81,25 +75,6 @@
 .lg-official .lg-group-logo { height: 44px; width: auto; filter: brightness(0) invert(1); }
 .lg-official-in > span { padding-left: 16px; border-left: 1px solid #ffffff40; font: 600 14px var(--display); }
 .lg .lg-official .lg-link { color: #fff; }
-.lg-choose .lg-choose-main { width: min(560px, 100%); padding: clamp(20px, 5vh, 48px) 16px 20px; text-align: left; }
-.lg-idp { overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: var(--shadow, 0 12px 32px #1c0a4a14); }
-.lg-idp-head { display: grid; justify-items: center; gap: 8px; padding: 28px 22px 22px; border-bottom: 1px solid var(--line); text-align: center; }
-.lg-idp-head > img { max-width: 220px; max-height: 76px; object-fit: contain; }
-.lg-idp-head h1 { margin-top: 8px; font-size: 24px; }
-.lg .lg-idp-head > p { margin: 0; color: var(--ink-2); }
-.lg .lg-idp-head .lg-choose-app { margin-top: 8px !important; text-align: left; }
-.lg-idp > h2 { margin: 20px 22px 10px; font-size: 13px; color: var(--ink-3); }
-.lg-idp .lg-doors { grid-template-columns: 1fr; gap: 10px; margin: 0; padding: 0 22px; }
-.lg-idp .lg-door { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px solid var(--line-2); border-radius: 16px; box-shadow: none; }
-.lg-idp .lg-door:hover, .lg-idp .lg-door:focus-visible { border-color: var(--brand); background: var(--soft); }
-.lg-idp .lg-door-id { border-color: var(--brand); }
-.lg-idp .lg-door-logo { flex: none; width: 64px; height: 48px; padding: 0; border: 0; color: var(--brand); }
-.lg-idp .lg-door-logo img { max-width: 64px; max-height: 44px; }
-.lg-idp .lg-door-copy { flex: 1; min-width: 0; padding: 0; }
-.lg-idp .lg-door-go { position: static; flex: none; width: 20px; height: 20px; border-radius: 0; background: none; color: var(--brand); }
-.lg .lg-idp-note { display: flex; gap: 10px; margin: 20px 0 0; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--soft); color: var(--ink-2); font-size: 12.5px; }
-.lg-idp-note svg { flex: none; margin-top: 2px; color: var(--brand); }
-
 /* Placeta Junior: mismo lenguaje que la web de Placeta Junior */
 .lg.lg-junior { --brand: #5b14c9; --soft: #f1eaff; position: relative; isolation: isolate; overflow: hidden; background: #fff; color: #1e1645; font-family: 'Fredoka Variable', var(--display); }
 .lg.lg-junior :is(h1, h2, p, small, strong, span, label, button, input, li, summary) { font-family: inherit; }

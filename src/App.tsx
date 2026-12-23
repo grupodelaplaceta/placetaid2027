@@ -1570,7 +1570,8 @@ function App() {
         <span className="lg-req-mark">{requestingAppLogo ? <img src={requestingAppLogo} alt="" /> : gatewayPreview.app.initials}</span>
         <div><strong>{gatewayPreview.app.name}</strong><span>quiere identificarte · {gatewayPreview.service.name}</span></div>
       </div>
-      <details className="lg-req-details" open={Boolean(gatewayPreview.disclosure.required?.length) || undefined}>
+      {Boolean(gatewayPreview.disclosure.required?.length) && <p className="lg-req-must"><Fingerprint size={16} /><span>Recibirá siempre tu <strong>{(gatewayPreview.disclosure.required ?? []).map(protectedFieldLabel).join(', ')}</strong></span></p>}
+      <details className="lg-req-details">
         <summary>Qué datos recibirá<ChevronDown size={14} /></summary>
         <ul>
           {gatewayPreview.disclosure.base.map((field) => <li key={field}><Check size={13} />{gatewayClaimLabel(field)}</li>)}
@@ -1695,7 +1696,7 @@ function App() {
       <h2 className="lg-h2">Escribe tu DIP</h2>
       <p className="lg-lead">Con él localizamos tu cuenta. Para entrar tendrás que confirmarlo desde tu móvil, Desktop o Autentificador.</p>
       <label className="lg-label" htmlFor="lg-dip">DIP</label>
-      <input id="lg-dip" className="lg-input lg-input-dip" value={gatewayDip} onChange={(event) => { setGatewayDip(event.target.value.toUpperCase()); setGatewayError(''); setGatewayNeedsEnrollment(false) }} placeholder="12345678Z" maxLength={11} autoComplete="username" autoFocus />
+      <input id="lg-dip" className="lg-input lg-input-dip" value={gatewayDip} onChange={(event) => { setGatewayDip(event.target.value.toUpperCase()); setGatewayError(''); setGatewayNeedsEnrollment(false) }} placeholder="12345678Z" maxLength={11} autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus />
       {renderLoginError()}
       {gatewayNeedsEnrollment && <div className="lg-help"><p>Abre PlacetaID Móvil, inicia sesión con tu DIP y contraseña, y vincula el dispositivo. Después vuelve aquí.</p><a className="lg-link" href="https://play.google.com/store/search?q=PlacetaID&c=apps" target="_blank" rel="noreferrer">Buscar PlacetaID en Google Play</a></div>}
       <button className="lg-btn" type="submit" disabled={gatewayBusy || gatewayIdentifyRetrySeconds > 0 || !serviceReady || (initialGatewayRequest.bound && (gatewayPreviewLoading || !gatewayPreview))}>{gatewayBusy ? 'Buscando tu cuenta…' : gatewayIdentifyRetrySeconds > 0 ? `Espera ${Math.floor(gatewayIdentifyRetrySeconds / 60)}:${String(gatewayIdentifyRetrySeconds % 60).padStart(2, '0')}` : 'Continuar'}<ArrowRight size={16} /></button>
@@ -1715,7 +1716,7 @@ function App() {
     return <form className="lg-form" onSubmit={submitJuniorLogin} noValidate>
       <h2 className="lg-h2">Escribe tus datos</h2>
       <label className="lg-label" htmlFor="lg-jr-dip">Tu DIP</label>
-      <input id="lg-jr-dip" className="lg-input lg-input-dip" value={gatewayDip} onChange={(event) => { setGatewayDip(event.target.value.toUpperCase()); setGatewayError('') }} placeholder="12345678Z" maxLength={11} autoComplete="username" autoFocus />
+      <input id="lg-jr-dip" className="lg-input lg-input-dip" value={gatewayDip} onChange={(event) => { setGatewayDip(event.target.value.toUpperCase()); setGatewayError('') }} placeholder="12345678Z" maxLength={11} autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus />
       {renderPasswordField('lg-jr-password', 'Tu contraseña')}
       {renderLoginError()}
       <button className="lg-btn" type="submit" disabled={gatewayBusy || !serviceReady || !passwordLoginEnabled || (initialGatewayRequest.bound && (gatewayPreviewLoading || !gatewayPreview))}>{gatewayBusy ? 'Entrando…' : 'Entrar'}<ArrowRight size={16} /></button>
@@ -1727,49 +1728,57 @@ function App() {
     const statusLine = <p className="lg-foot"><span className={`lg-dot ${serviceReady ? 'is-ok' : ''}`} />{serviceReady ? 'Servicio disponible' : supabaseStatus === 'checking' ? 'Conectando con el servicio…' : 'El servicio no está disponible ahora. Inténtalo en unos minutos.'}</p>
     const adminLink = <button type="button" className="lg-link" onClick={() => setView('applications')}><LockKeyhole size={14} />Administración</button>
 
+    const officialHeader = (back: boolean) => <header className="lg-official">
+      <div className="lg-official-in">
+        <img className="lg-group-logo" src="/grupo-placeta-blanco.png" alt="Grupo de La Placeta" />
+        <span>Sistema oficial de identificación</span>
+        <div className="lg-top-actions">
+          {back && <button type="button" className="lg-link" onClick={backToChooser}><ArrowLeft size={14} />Cambiar de cuenta</button>}
+          {loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => setView('myPermissions')}>Mis permisos</button>}
+          {loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}
+          {!initialGatewayRequest.bound && <button type="button" className="lg-link lg-link-vote" onClick={() => setView('elections')}><Vote size={14} />Votaciones</button>}
+          {!initialGatewayRequest.bound && adminLink}
+        </div>
+      </div>
+    </header>
+    const hostNote = <p className="lg-host"><LockKeyhole size={15} /><span>Comprueba que estás en <strong>{window.location.host}</strong> antes de escribir tus datos. Las aplicaciones nunca reciben tu contraseña.</span></p>
+    const asideTitle = <h1 className="lg-aside-title">{initialGatewayRequest.bound ? `Entra a ${gatewayPreview?.app.name || 'tu aplicación'}` : 'Entra con tu PlacetaID'}</h1>
+
     if (loginTheme === 'choose' && !loginAuthed) {
-      return <div className="lg lg-choose">
-        <header className="lg-official">
-          <div className="lg-official-in">
-            <img className="lg-group-logo" src="/grupo-placeta-blanco.png" alt="Grupo de La Placeta" />
-            <span>Sistema oficial de identificación</span>
-            <div className="lg-top-actions"><button type="button" className="lg-link" onClick={() => setView('elections')}><Vote size={14} />Votaciones</button>{adminLink}</div>
-          </div>
-        </header>
-        <main className="lg-choose-main">
-          <section className="lg-idp" aria-labelledby="lg-idp-title">
-            <div className="lg-idp-head">
-              <img src="/placetaid-logo.png" alt="PlacetaID" />
-              <h1 id="lg-idp-title">Identifícate con PlacetaID</h1>
-              <p>El método de identificación del Grupo de La Placeta.</p>
-              {initialGatewayRequest.bound && gatewayPreview && <p className="lg-choose-app"><ShieldCheck size={16} /><span><strong>{gatewayPreview.app.name}</strong> solicita tu identificación</span></p>}
+      return <div className="lg lg-choose lg-id">
+        {officialHeader(false)}
+        <div className="lg-split">
+          <aside className="lg-aside">
+            <span className="lg-logo-plate"><img className="lg-logo" src="/placetaid-logo.png" alt="PlacetaID" /></span>
+            {asideTitle}
+            {renderLoginRequest()}
+            {hostNote}
+          </aside>
+          <main className="lg-panel" aria-labelledby="lg-choose-title">
+            <div className="lg-form">
+              <h2 className="lg-h2" id="lg-choose-title">¿Cómo quieres entrar?</h2>
+              <p className="lg-lead">Elige tu tipo de cuenta.</p>
+              <div className="lg-doors">
+                <button type="button" className="lg-door" onClick={(event) => chooseLoginTheme('id', event)}>
+                  <span className="lg-door-logo"><img src="/favi27plid.png" alt="" /></span>
+                  <span className="lg-door-copy"><strong>PlacetaID</strong><small>Con tu DIP y confirmación en Móvil, Desktop o Autentificador</small></span>
+                  <ArrowRight className="lg-door-go" size={20} />
+                </button>
+                <button type="button" className="lg-door lg-door-junior" onClick={(event) => chooseLoginTheme('junior', event)}>
+                  <span className="lg-door-logo"><img src="/placeta-junior-logo.png" alt="" /></span>
+                  <span className="lg-door-copy"><strong>Placeta Junior</strong><small>Con tu DIP y tu contraseña</small></span>
+                  <ArrowRight className="lg-door-go" size={20} />
+                </button>
+              </div>
             </div>
-            <h2>Elige tu tipo de cuenta</h2>
-            <div className="lg-doors">
-              <button type="button" className="lg-door lg-door-id" onClick={(event) => chooseLoginTheme('id', event)}>
-                <span className="lg-door-logo"><img src="/favi27plid.png" alt="" /></span>
-                <span className="lg-door-copy"><strong>PlacetaID</strong><small>Con tu DIP y confirmación en Móvil, Desktop o Autentificador</small></span>
-                <ArrowRight className="lg-door-go" size={20} />
-              </button>
-              <button type="button" className="lg-door lg-door-junior" onClick={(event) => chooseLoginTheme('junior', event)}>
-                <span className="lg-door-logo"><img src="/placeta-junior-logo.png" alt="" /></span>
-                <span className="lg-door-copy"><strong>Placeta Junior</strong><small>Con tu DIP y tu contraseña</small></span>
-                <ArrowRight className="lg-door-go" size={20} />
-              </button>
-            </div>
-            <p className="lg-idp-note"><LockKeyhole size={15} /><span>Comprueba que estás en <strong>{window.location.host}</strong> antes de escribir tus datos. Las aplicaciones nunca reciben tu contraseña.</span></p>
-          </section>
-        </main>
+          </main>
+        </div>
         {statusLine}
       </div>
     }
 
     const junior = loginTheme === 'junior'
     const revealStyle = loginReveal ? { '--ox': `${loginReveal.x}px`, '--oy': `${loginReveal.y}px` } as CSSProperties : undefined
-    const top = <header className="lg-top">
-      {!loginAuthed ? <button type="button" className="lg-back" onClick={backToChooser}><ArrowLeft size={16} />Cambiar de cuenta</button> : <span />}
-      <div className="lg-top-actions">{loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => setView('myPermissions')}>Mis permisos</button>}{loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{adminLink}</div>
-    </header>
     const stageIndex = gatewayStage === 'entry' ? 0 : gatewayStage === 'detected' || gatewayStage === 'password' ? 1 : gatewayStage === 'legal' || gatewayStage === 'consent' ? 2 : 3
     const wrapClass = `lg lg-themed ${junior ? 'lg-junior' : 'lg-id'} ${loginReveal ? 'lg-reveal' : ''}`
 
@@ -1808,11 +1817,11 @@ function App() {
       { label: 'Listo', hint: 'Vuelves a la aplicación' },
     ]
     return <div className={wrapClass} style={revealStyle} data-stage={gatewayStage}>
-      {top}
+      {officialHeader(!loginAuthed)}
       <div className="lg-split">
         <aside className="lg-aside">
           <span className="lg-logo-plate"><img className="lg-logo" src="/placetaid-logo.png" alt="PlacetaID" /></span>
-          <h1 className="lg-aside-title">{initialGatewayRequest.bound ? `Entra a ${gatewayPreview?.app.name || 'tu aplicación'}` : 'Entra con tu PlacetaID'}</h1>
+          {asideTitle}
           <ol className="lg-track" aria-label="Pasos para entrar">
             {track.map((step, index) => <li key={step.label} className={index < stageIndex ? 'is-done' : index === stageIndex ? 'is-current' : ''} aria-current={index === stageIndex ? 'step' : undefined}>
               <span className="lg-node">{index < stageIndex ? <Check size={14} /> : index + 1}</span>
