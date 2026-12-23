@@ -147,3 +147,17 @@ h1, h2 { font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
 @media (max-width: 480px) {
   .lg-id[data-stage] .lg-official-in > span { display: none; }
 }
+
+/* Aprobar desde el mismo teléfono: no se puede escanear la propia pantalla. */
+.lg-same-phone { display: none; }
+@media (pointer: coarse) {
+  .lg-same-phone { display: grid; gap: 8px; text-align: center; }
+  .lg-same-phone a { text-decoration: none; }
+  .lg-same-phone small { color: var(--ink-2); }
+}
+@media (max-width: 480px) {
+  .lg-id .lg-track { gap: 4px; }
+  .lg-id .lg-track li { font-size: 10px; letter-spacing: -.02em; }
+  .lg-id .lg-actions { flex-direction: column-reverse; }
+  .lg-id .lg-actions .lg-btn { flex: none; width: 100%; }
+}

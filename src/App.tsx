@@ -1676,6 +1676,10 @@ function App() {
         {who}
         <h2 className="lg-h2">Aprueba el acceso en {approvalDevice}</h2>
         <p className="lg-lead">Escanea el QR con la app. Si prefieres no escanear, abre la solicitud y comprueba que el código es el mismo.</p>
+        {gatewayMethod !== 'desktop' && qrPayload && !loginExpired && <div className="lg-same-phone">
+          <a className="lg-btn button-primary" href={qrPayload}><Smartphone size={18} />Abrir PlacetaID en este móvil</a>
+          <small>Si no se abre, entra tú en PlacetaID Móvil: la solicitud te espera allí. Comprueba que el código coincide.</small>
+        </div>}
         <div className="lg-approve">
           <div className={`lg-qr-tile ${loginExpired ? 'is-expired' : ''}`}>
             {qrPayload && !loginExpired ? <QrCode value={qrPayload} label={`QR con el código de verificación ${gatewayConfirmationCode}`} color="#1c005f" /> : <span>Caducado</span>}
