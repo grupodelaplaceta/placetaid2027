@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- Sistema visual 2027 del Grupo: tipografía Sora, paleta oficial, roseta y logotipos nuevos; portada, pasarela de escritorio a dos columnas, pie y consola renovados.
+- La clave de Administración se pide en un formulario propio (antes, un cuadro del navegador que la mostraba en claro).
+- Retirados los controles sin función de la consola (notificaciones, centro de ayuda, configuración global, «más opciones»).
+- «Darme de alta» enlaza al alta pública de laplaceta.org para quien no tiene cuenta.
+- Votaciones, fotos y su administración se cargan solo cuando se abren.
+- Cabeceras de seguridad y validación de `PATCH /admin/services/:id`.
 - El alta pide DNI o NIE cifrado en el navegador, valida la letra de control y guarda solo su huella para impedir duplicados. Requiere migración y dos variables nuevas.
 - Alta pública `POST /api/public/register`: crea una identidad activa con DIP y contraseña, sin correo. Solo 16 años o más. Rol `visitante` salvo `PLACETAID_V27_REGISTRATION_ROLE=miembro`.
 - Las identidades con rol `visitante` no entran en ningún censo de votación.

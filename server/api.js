@@ -543,9 +543,36 @@ api.post('/admin/apps/:id/services', requireAdmin, async (req, res) => {
   } catch (error) { handleDbError(res, error) }
 })
 
+function parseServicePatch(body) {
+  const patch = {}
+  const has = (key) => Object.hasOwn(body, key)
+  if (has('name')) {
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 100) : ''
+    if (!name) return { error: ['SERVICE_NAME_REQUIRED', 'Indica el nombre del servicio.'] }
+    patch.name = name
+  }
+  if (has('description')) patch.description = String(body.description || '').slice(0, 500)
+  if (has('enabled')) {
+    if (typeof body.enabled !== 'boolean') return { error: ['INVALID_SERVICE_STATE', 'El estado del servicio no es válido.'] }
+    patch.enabled = body.enabled
+  }
+  if (has('minAge')) {
+    if (![0, 16, 18].includes(body.minAge)) return { error: ['INVALID_MIN_AGE', 'La edad mínima debe ser 0, 16 o 18.'] }
+    patch.min_age = body.minAge
+  }
+  if (has('roles')) {
+    // null significa «los mismos que la aplicación».
+    if (body.roles !== null && (!Array.isArray(body.roles) || body.roles.some((role) => !APP_ROLES.includes(role)))) return { error: ['INVALID_ROLES', 'Los tipos de usuario no son válidos.'] }
+    patch.allowed_roles = body.roles && [...new Set(body.roles)]
+  }
+  if (!Object.keys(patch).length) return { error: ['NO_CHANGES', 'No hay cambios que guardar.'] }
+  return { patch }
+}
+
 api.patch('/admin/services/:id', requireAdmin, async (req, res) => {
-  const fields = { name: 'name', description: 'description', enabled: 'enabled', minAge: 'min_age', roles: 'allowed_roles' }
-  const patch = Object.fromEntries(Object.entries(fields).filter(([key]) => Object.hasOwn(req.body || {}, key)).map(([key, column]) => [column, req.body[key]]))
+  const parsed = parseServicePatch(req.body || {})
+  if (parsed.error) return fail(res, 400, ...parsed.error)
+  const { patch } = parsed
   patch.updated_at = new Date().toISOString()
   try {
     const { data, error } = await supabase.from('plid_v27_services').update(patch).eq('id', req.params.id).select('*').maybeSingle()

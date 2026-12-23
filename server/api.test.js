@@ -150,3 +150,15 @@ test('cargar la pasarela no consume los intentos de contraseña', async () => {
   const result = await call('/public/password-authenticate', { method: 'POST', headers, body: { dip: DIP, password: PASSWORD } })
   assert.equal(result.status, 200)
 })
+
+test('Administración: un servicio no admite valores de otro tipo', async () => {
+  const session = await call('/admin/session', { method: 'POST', body: { key: 'clave-admin-de-prueba' } })
+  const headers = { Authorization: `Bearer ${session.body.token}` }
+  const patch = (body) => call('/admin/services/svc-1', { method: 'PATCH', headers, body })
+  for (const body of [{ enabled: 'no' }, { minAge: 12 }, { roles: ['root'] }, { name: '' }, {}]) {
+    assert.equal((await patch(body)).status, 400, JSON.stringify(body))
+  }
+  assert.equal(db.tables.plid_v27_services[0].min_age, 0)
+  assert.equal((await patch({ enabled: false, minAge: 16, roles: null })).status, 200)
+  assert.equal(db.tables.plid_v27_services[0].min_age, 16)
+})

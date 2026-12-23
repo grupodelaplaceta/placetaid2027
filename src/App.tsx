@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
 import { Star,
   Activity,
   AppWindow,
@@ -6,13 +6,11 @@ import { Star,
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  Bell,
   Blocks,
   Check,
   CheckCheck,
   ChevronDown,
   ChevronRight,
-  CircleHelp,
   ClipboardCheck,
   Code2,
   Eye,
@@ -33,7 +31,6 @@ import { Star,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
-  SlidersHorizontal,
   Sparkles,
   UserRound,
   UserRoundPlus,
@@ -42,12 +39,13 @@ import { Star,
   X,
 } from 'lucide-react'
 import { QrCode } from './login/QrCode'
-import { Elections } from './votes/Elections'
-import { AdminElections } from './votes/AdminElections'
-import { AdminPhoto } from './holder/AdminPhoto'
 import { Seal } from './votes/Seal'
 import { DipCard } from './holder/DipCard'
 import { Wallet, prettyDate, type WalletApp, type WalletSection } from './holder/Wallet'
+
+const Elections = lazy(() => import('./votes/Elections').then((module) => ({ default: module.Elections })))
+const AdminElections = lazy(() => import('./votes/AdminElections').then((module) => ({ default: module.AdminElections })))
+const AdminPhoto = lazy(() => import('./holder/AdminPhoto').then((module) => ({ default: module.AdminPhoto })))
 
 type Role = 'administrador' | 'miembro' | 'entidad' | 'visitante'
 type IntegrationStatus = 'authorized' | 'disabled' | 'pending'
@@ -456,6 +454,10 @@ function App() {
   const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(null)
   const [adminToken, setAdminToken] = useState(() => localStorage.getItem('plid27.adminToken') || '')
   const [adminSyncing, setAdminSyncing] = useState(false)
+  const [adminKeyOpen, setAdminKeyOpen] = useState(false)
+  const [adminKey, setAdminKey] = useState('')
+  const [adminKeyError, setAdminKeyError] = useState('')
+  const [adminKeyBusy, setAdminKeyBusy] = useState(false)
   const [supabaseStatus, setSupabaseStatus] = useState<'checking' | 'ready' | 'migration' | 'offline'>('checking')
   const [deviceBridgeConfigured, setDeviceBridgeConfigured] = useState(false)
   const [passwordLoginEnabled, setPasswordLoginEnabled] = useState(true)
@@ -548,16 +550,8 @@ function App() {
   useEffect(() => {
     if (!['applications', 'users', 'permissions', 'adminElections'].includes(view) || adminSyncing) return
     async function loadAdminCatalog() {
-      let token = adminToken
-      if (!token) {
-        const key = window.prompt('Clave de Administración PlacetaID') || ''
-        if (!key) { setView('home'); return }
-        const session = await fetch('/api/admin/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) })
-        if (!session.ok) { showToast('No se pudo iniciar la sesión de Administración'); setView('home'); return }
-        token = (await session.json()).token
-        setAdminToken(token)
-        localStorage.setItem('plid27.adminToken', token)
-      }
+      const token = adminToken
+      if (!token) { setAdminKeyOpen(true); return }
       setAdminSyncing(true)
       const response = await fetch('/api/admin/apps', { headers: { Authorization: `Bearer ${token}` } })
       if (response.ok) {
@@ -583,6 +577,26 @@ function App() {
     }
     void loadAdminCatalog().catch(() => { setAdminSyncing(false); showToast('API de Administración no disponible') })
   }, [view, adminToken])
+
+  function closeAdminKey() {
+    setAdminKeyOpen(false); setAdminKey(''); setAdminKeyError(''); setView('home')
+  }
+
+  async function submitAdminKey(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setAdminKeyBusy(true); setAdminKeyError('')
+    try {
+      const response = await fetch('/api/admin/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: adminKey }) })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(payload.message || 'No se pudo iniciar la sesión de Administración.')
+      localStorage.setItem('plid27.adminToken', payload.token)
+      setAdminToken(payload.token); setAdminKeyOpen(false); setAdminKey('')
+    } catch (error) {
+      setAdminKeyError(error instanceof Error ? error.message : 'No se pudo iniciar la sesión.')
+    } finally {
+      setAdminKeyBusy(false)
+    }
+  }
 
   const selected = integrations.find((item) => item.id === selectedId) ?? integrations[0]
   const visibleIntegrations = useMemo(() => integrations.filter((item) => {
@@ -1816,6 +1830,7 @@ function App() {
 
   return (
     <div className={`${isPublicView ? 'public-shell' : 'app-shell'} ${isPublicView && initialGatewayRequest.bound ? 'public-shell-oauth' : ''} ${isPublicView && view === 'gateway' ? 'is-login' : ''}`} style={isPublicView ? { '--gateway-brand': gatewayBrandColor } as CSSProperties : undefined}>
+      <a className="skip" href="#contenido">Ir al contenido</a>
       {!isPublicView && <aside className="sidebar">
         <a className="brand" href="#inicio" aria-label="PlacetaID v27 inicio" onClick={(event) => { event.preventDefault(); setView('gateway') }}>
           <img className="brand-logo" src="/plid27.png" alt="PlacetaID · Identificación del Grupo de La Placeta" />
@@ -1837,23 +1852,21 @@ function App() {
           <button className="nav-item" onClick={() => setView('gateway')}><Fingerprint size={17} /><span>Pasarela DIP</span></button>
           <button className={`nav-item ${view === 'simulator' ? 'active' : ''}`} onClick={() => setView('simulator')}><ShieldCheck size={17} /><span>Simulador de acceso</span></button>
           <button className={`nav-item ${view === 'activity' ? 'active' : ''}`} onClick={() => setView('activity')}><Activity size={17} /><span>Registro de actividad</span></button>
-          <div className="nav-caption nav-caption-spaced">SISTEMA</div>
-          <button className="nav-item" onClick={() => showToast('La configuración global estará disponible al conectar el backend')}><SlidersHorizontal size={17} /><span>Configuración global</span></button>
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card"><span className="help-icon"><CircleHelp size={16} /></span><span><strong>Centro de ayuda</strong><small>Políticas de identidad</small></span><ArrowRight size={14} /></div>
           <div className="admin-profile"><span className="profile-avatar">AM</span><span><strong>Administración</strong><small>Control central</small></span><ChevronDown size={15} /></div>
         </div>
       </aside>}
 
-      <main className={isPublicView ? 'public-main' : 'main-area'}>
+      <main id="contenido" className={isPublicView ? 'public-main' : 'main-area'}>
+        <Suspense fallback={<p className="view-loading" role="status"><span className="loading-spinner" />Cargando…</p>}>
         {isPublicView ? <>
           {view !== 'gateway' && <header className="public-topbar"><div className="public-brand-pair"><button className="public-brand" aria-label="Volver al inicio de PlacetaID" onClick={() => setView('home')}><span className="brand-mark"><Fingerprint size={21} /></span><span><strong>placeta<span>id</span></strong><small>IDENTIDAD DIGITAL</small></span></button></div><div className="public-topbar-actions">{gatewayUser && <button className="public-action" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{gatewayUser && view !== 'myPermissions' && <button className="public-action" onClick={() => { setWalletSection('dip'); setView('myPermissions') }}><Fingerprint size={15} />Mi DIP</button>}{view !== 'elections' && <button className="public-action" onClick={() => setView('elections')}><Vote size={15} />Votaciones</button>}<button className="admin-entry" onClick={() => setView('applications')}><LockKeyhole size={14} />Administración</button></div></header>}
         </> : <>
           <header className="topbar">
             <div className="breadcrumbs"><span>PlacetaID</span><ChevronRight size={14} /><strong>{{ applications: 'Aplicaciones', users: 'Usuarios', permissions: 'Permisos personales', gateway: 'Pasarela DIP', myPermissions: 'Mis permisos', simulator: 'Simulador de acceso', activity: 'Registro de actividad', adminElections: 'Votaciones' }[view as 'activity']}</strong></div>
-            <div className="topbar-actions"><span className={`environment-pill system-${supabaseStatus}`}><span />{supabaseStatus === 'ready' ? 'SUPABASE EN LÍNEA' : supabaseStatus === 'checking' ? 'CONECTANDO…' : supabaseStatus === 'migration' ? 'MIGRACIÓN PENDIENTE' : 'API SIN CONEXIÓN'}</span><button className="icon-button" aria-label="Notificaciones" onClick={() => showToast('No hay notificaciones nuevas')}><Bell size={17} /><i /></button><span className="topbar-divider" /><span className="topbar-admin">AM</span></div>
+            <div className="topbar-actions"><span className={`environment-pill system-${supabaseStatus}`}><span />{supabaseStatus === 'ready' ? 'SUPABASE EN LÍNEA' : supabaseStatus === 'checking' ? 'CONECTANDO…' : supabaseStatus === 'migration' ? 'MIGRACIÓN PENDIENTE' : 'API SIN CONEXIÓN'}</span><span className="topbar-admin">AM</span></div>
           </header>
           <div className={`prototype-banner system-banner-${supabaseStatus}`}><Sparkles size={15} /><span><strong>{supabaseStatus === 'ready' ? deviceBridgeConfigured ? 'PlacetaID v27 · conectado' : 'Supabase conectado · puente de dispositivos pendiente' : supabaseStatus === 'checking' ? 'Comprobando el servicio' : supabaseStatus === 'migration' ? 'Falta aplicar la migración' : 'PlacetaID no está conectado'}</strong><span>{supabaseStatus === 'ready' ? deviceBridgeConfigured ? 'Aplicaciones y autenticación usan Supabase; el puente seguro de dispositivos está configurado.' : 'Supabase está activo, pero falta configurar PLACETAID_V27_DEVICE_KEY en el servidor para sincronizar los dispositivos.' : supabaseStatus === 'migration' ? 'Aplica la migración v27 antes de usar el catálogo.' : supabaseStatus === 'offline' ? 'Comprueba el servidor API y las credenciales de Supabase.' : 'Verificando API y tablas de Supabase…'}</span></span><button onClick={() => fetch('/api/health').then((response) => response.json()).then((health) => { setSupabaseStatus(health.ok ? 'ready' : health.migrationRequired ? 'migration' : 'offline'); setDeviceBridgeConfigured(health.deviceBridgeConfigured === true); showToast(health.ok ? 'Conexión Supabase verificada' : 'Supabase necesita atención') }).catch(() => { setSupabaseStatus('offline'); showToast('No se pudo contactar con la API') })}>Comprobar <ArrowRight size={14} /></button></div>
         </>}
@@ -1862,6 +1875,7 @@ function App() {
 
         {view === 'register' && <div className="public-registration">
           <section className="registration-heading"><span className="public-kicker">ACTIVACIÓN DE CUENTA</span><h1>Activa tu PlacetaID</h1><p>Para registrarte online necesitas una cuenta existente de PL26. Verificamos tu acceso directamente con su servidor y traemos de allí los datos de tu perfil.</p></section>
+          <p className="register-new">¿Todavía no tienes cuenta en La Placeta? Con 16 años o más puedes <a href="https://www.laplaceta.org/placetaid.html">darte de alta en laplaceta.org</a>.</p>
           <div className="registration-layout">
             <form className="registration-form" onSubmit={submitOnlineRegistration}>
               <div className="registration-form-heading"><span className="registration-step-number">01</span><div><h2>Verifica tu cuenta</h2><p>Introduce el DIP y la contraseña que ya utilizas en PL26.</p></div></div>
@@ -1880,24 +1894,39 @@ function App() {
 
         {view === 'home' && <div className="public-home">
           <section className="home-hero">
-                        <div className="home-copy">
-              <span className="home-kicker">Grupo de La Placeta</span>
-              <h1>Tu identidad, en un solo sitio.</h1>
-              <p>Entra en los servicios de La Placeta, decide qué datos compartes y vota en las convocatorias oficiales.</p>
-              <div className="home-actions">
-                <button className="ph-btn-primary" onClick={() => { setGatewayError(''); setView('gateway') }}><LockKeyhole size={17} />Iniciar sesión</button>
-                <button className="ph-btn-ghost" onClick={() => { setGatewayError(''); setGatewayPassword(''); setView('register') }}><UserRoundPlus size={17} />Darme de alta</button>
+            <div className="home-wrap">
+              <div className="home-copy">
+                <span className="kick">Grupo de La Placeta · Plan 2027</span>
+                <h1>Tu identidad, en un solo sitio.</h1>
+                <p>Entra en los servicios de La Placeta, decide qué datos compartes y vota en las convocatorias oficiales.</p>
+                <div className="home-actions">
+                  <button className="ph-btn-primary" onClick={() => { setGatewayError(''); setView('gateway') }}><LockKeyhole size={17} />Iniciar sesión</button>
+                  <button className="ph-btn-ghost" onClick={() => { setGatewayError(''); setGatewayPassword(''); setView('register') }}><UserRoundPlus size={17} />Darme de alta</button>
+                </div>
               </div>
+              <div className="home-sample" aria-hidden="true"><DipCard sample name="Ana" surname="Ejemplo" dip="00000000X" birth="1 ene 2000" age="26 años" placeid="PLID-EJEMPLO" role="Miembro" status="Activo" verified /><span>Tarjeta de muestra</span></div>
             </div>
-            <div className="home-sample" aria-hidden="true"><DipCard sample name="Ana" surname="Ejemplo" dip="00000000X" birth="1 ene 2000" age="26 años" placeid="PLID-EJEMPLO" role="Miembro" status="Activo" verified /><span>Tarjeta de muestra</span></div>
           </section>
 
-          <section className="home-cards" aria-label="Qué puedes hacer">
-            {([['gateway', 'Entrar', 'Confirma tu acceso desde el móvil, Desktop o Autentificador.', Fingerprint], ['elections', 'Votar', 'Consulta tu censo, vota y comprueba actas oficiales.', Vote], ['myPermissions', 'Tus permisos', 'Revisa qué datos recibe cada aplicación y retíralos.', ShieldCheck]] as const).map(([id, title, text, Icon]) => <button key={id} type="button" className={`home-card tone-${id}`} onClick={() => { setGatewayError(''); setView(id) }}><span><Icon size={22} /></span><h2>{title}</h2><p>{text}</p><em>Abrir<ArrowRight size={14} /></em></button>)}
+          <section className="home-section" aria-labelledby="home-do">
+            <span className="kick">Qué puedes hacer</span>
+            <h2 id="home-do">Una cuenta para todo La Placeta</h2>
+            <div className="home-cards">
+              {([['gateway', 'Entrar', 'Confirma tu acceso desde el móvil, Desktop o Autentificador.', Fingerprint], ['elections', 'Votar', 'Consulta tu censo, vota y comprueba actas oficiales.', Vote], ['myPermissions', 'Tus permisos', 'Revisa qué datos recibe cada aplicación y retíralos.', ShieldCheck]] as const).map(([target, title, text, Icon], index) => <button key={target} className="home-card" onClick={() => setView(target)}><span className="home-card-top"><b>{`0${index + 1}`}</b><Icon size={24} /></span><h3>{title}</h3><p>{text}</p><em>Abrir <ArrowRight size={15} /></em></button>)}
+            </div>
           </section>
-          <section className="home-note">
-            <div><h3>La identidad es tuya</h3><p>La aplicación nunca recibe tu contraseña. Antes de entrar verás qué datos se le envían.</p></div>
-            <button className="button-quiet" onClick={() => setPlanInfoOpen(true)}>Plan 2027 · Ámbito 25<ArrowRight size={14} /></button>
+
+          <section className="home-band" aria-labelledby="home-how">
+            <div className="home-wrap">
+              <span className="kick">Cómo funciona</span>
+              <h2 id="home-how">La identidad es tuya</h2>
+              <ol>
+                <li><b>1</b><h3>Escribe tu DIP</h3><p>En la aplicación pulsas «Entrar con PlacetaID» y localizamos tu cuenta.</p></li>
+                <li><b>2</b><h3>Confirma que eres tú</h3><p>Desde el móvil, Desktop o Autentificador. La aplicación nunca recibe tu contraseña.</p></li>
+                <li><b>3</b><h3>Decide qué compartes</h3><p>Antes de entrar ves qué datos se envían, y puedes retirar tus permisos después.</p></li>
+              </ol>
+              <button className="button-quiet" onClick={() => setPlanInfoOpen(true)}>Plan 2027 · Ámbito 25<ArrowRight size={14} /></button>
+            </div>
           </section>
         </div>}
 
@@ -1967,7 +1996,7 @@ function App() {
                   <input id="platforms" className="redirect-uri-input" value={(selected.platforms ?? ['Web', 'Apple', 'Android', 'Chrome Extension', 'Windows Desktop']).join(', ')} onChange={(event) => updateIntegration(selected.id, (item) => ({ ...item, platforms: event.target.value.split(',').map((platform) => platform.trim()).filter(Boolean), updated: 'Ahora' }))} />
                   <small className="field-help">La aplicación abre la pasarela v27; su servidor canjea el código de un solo uso.</small>
                 </div>
-                <div className="policy-topline"><span className="eyebrow">FICHA DE INTEGRACIÓN</span><button className="more-button" aria-label="Más opciones" onClick={() => showToast('No hay más acciones disponibles en la vista previa')}><span /><span /><span /></button></div>
+                <div className="policy-topline"><span className="eyebrow">FICHA DE INTEGRACIÓN</span></div>
                 <div className="policy-app-heading"><span className={`app-mark app-mark-large app-mark-${selected.color}`}>{selected.logoUrl ? <img src={selected.logoUrl} alt="" /> : selected.initials}</span><div><h2>{selected.name}</h2><span>{selected.category} <span className="separator-dot">·</span> ID {selected.id.toUpperCase()}</span></div></div>
                 <label className="app-logo-upload"><span>{selected.logoUrl ? <img src={selected.logoUrl} alt="" /> : <ImageIcon size={18} />}</span><span><strong>{selected.logoUrl ? 'Cambiar logo' : 'Subir logo de la aplicación'}</strong><small>PNG, JPEG o WebP · máximo 1 MB</small></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadApplicationLogo(selected.id, file).then(() => showToast('Logo de aplicación actualizado')).catch((error) => showToast(error instanceof Error ? error.message : 'No se pudo subir el logo')); event.currentTarget.value = '' }} /></label>
                 <div className="authorization-row"><div><strong>{selected.status === 'authorized' ? 'Integración autorizada' : selected.status === 'pending' ? 'Solicitud pendiente' : 'Integración desactivada'}</strong><small>{selected.status === 'authorized' ? 'Puede iniciar el flujo de acceso' : selected.status === 'pending' ? 'Aún no puede iniciar sesión' : 'El acceso está bloqueado para todos'}</small></div><button className={`switch ${selected.status === 'authorized' ? 'switch-on' : ''}`} role="switch" aria-checked={selected.status === 'authorized'} aria-label="Autorizar aplicación" onClick={() => toggleStatus(selected)}><span /></button></div>
@@ -2085,8 +2114,27 @@ function App() {
             return <button key={id} type="button" aria-current={active ? 'page' : undefined} onClick={() => { if (section) { setWalletSection(section); setView('myPermissions') } else setView(id as View) }}><Icon size={21} /><span>{label}</span></button>
           })}
         </nav>}
-        {isPublicView && view === 'gateway' ? null : isPublicView ? <footer className="public-footer"><span>PlacetaID v27.0 <i>·</i> Plan 2027 · Ámbito 25</span><span>Identidad digital segura</span></footer> : <footer className="app-footer"><span><span className="footer-mark"><Fingerprint size={13} /></span>PlacetaID v27.0 <span className="footer-dot">·</span> Gobierno de identidad</span><span>Panel de Administración <span className="footer-dot">·</span> Vista previa</span></footer>}
+        {isPublicView && view === 'gateway' ? null : isPublicView ? <footer className="public-footer">
+          <div className="home-wrap">
+            <span className="foot-brand"><img src="/marca-grupo-clara.png" alt="" width="44" height="40" /><span><strong>PlacetaID</strong><small>Grupo de La Placeta</small></span></span>
+            <nav aria-label="Información"><a href="https://www.laplaceta.org">laplaceta.org</a><a href="https://www.laplaceta.org/privacidad.html">Privacidad</a><a href="https://www.laplaceta.org/aviso-legal.html">Aviso legal</a></nav>
+            <span>PlacetaID v27.0 · Plan 2027 · Ámbito 25</span>
+          </div>
+        </footer> : <footer className="app-footer"><span><span className="footer-mark"><Fingerprint size={13} /></span>PlacetaID v27.0 <span className="footer-dot">·</span> Gobierno de identidad</span><span>Panel de Administración <span className="footer-dot">·</span> Vista previa</span></footer>}
+        </Suspense>
       </main>
+
+      {adminKeyOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAdminKey() }} onKeyDown={(event) => { if (event.key === 'Escape') closeAdminKey() }}>
+        <form className="integration-modal admin-key-modal" role="dialog" aria-modal="true" aria-labelledby="admin-key-title" onSubmit={submitAdminKey}>
+          <div className="modal-topline"><span className="modal-icon"><LockKeyhole size={17} /></span><button type="button" className="icon-button" aria-label="Cerrar" onClick={closeAdminKey}><X size={17} /></button></div>
+          <h2 id="admin-key-title">Acceso de Administración</h2>
+          <p>Introduce la clave de Administración de PlacetaID. La sesión dura 8 horas.</p>
+          <label className="field-label" htmlFor="admin-key">Clave</label>
+          <input className="modal-input" id="admin-key" type="password" autoComplete="current-password" autoFocus required value={adminKey} onChange={(event) => { setAdminKey(event.target.value); setAdminKeyError('') }} />
+          {adminKeyError && <p className="gateway-error" role="alert">{adminKeyError}</p>}
+          <div className="modal-actions"><button type="button" className="button-quiet" onClick={closeAdminKey}>Cancelar</button><button type="submit" className="button-primary" disabled={adminKeyBusy || !adminKey}>{adminKeyBusy ? 'Comprobando…' : 'Entrar'}</button></div>
+        </form>
+      </div>}
 
       {personalEditTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !personalDataSaving) setPersonalEditTarget(null) }}>
         <form className="integration-modal personal-data-modal" onSubmit={savePersonalData}>

@@ -1,15 +1,16 @@
 /* PlacetaID · sistema de diseño. Fondo claro, un acento morado, tarjetas limpias; rosetas solo en lo oficial. */
 :root {
-  --ink: #1c1233; --ink-2: #5d5575; --ink-3: #8a84a0;
-  --bg: #f6f5fa; --surface: #fff; --soft: #f0ecfb; --line: #e6e2f0; --line-2: #d3cde3;
-  --brand: #5b2bd9; --brand-dark: #2c1069; --brand-hover: #4a1fc0; --on-dark: #cfc2f5;
+  --ink: #250e62; --ink-2: #5b4a86; --ink-3: #74679a;
+  --bg: #faf8ff; --surface: #fff; --soft: #efe8ff; --line: #ddd2f7; --line-2: #c4b5fd;
+  --brand: #6d28d9; --brand-dark: #250e62; --brand-hover: #5b1fc0; --mid: #8b5cf6; --on-dark: #c4b5fd;
   --ok: #0f7a4d; --ok-bg: #e5f5ed; --warn: #8a5a00; --warn-bg: #fdf1d8; --bad: #b3143d; --bad-bg: #fdeaef;
-  --r-s: 10px; --r-m: 14px; --r-l: 20px; --shadow: 0 1px 2px rgb(28 18 51 / 5%), 0 8px 24px -16px rgb(28 18 51 / 22%);
-  --body: 'Plus Jakarta Sans Variable', system-ui, sans-serif; --display: 'Sora Variable', var(--body);
+  --r-s: 14px; --r-m: 18px; --r-l: 24px; --shadow: 0 1px 2px rgb(37 14 98 / 5%), 0 10px 28px -18px rgb(37 14 98 / 24%);
+  --body: 'Sora Variable', system-ui, sans-serif; --display: var(--body);
+  --ros: url('/roseta.png');
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.55 var(--body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.65 var(--body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 h1 { font-size: clamp(26px, 3.4vw, 34px); } h2 { font-size: 18px; } h3 { font-size: 14px; }
 p { margin: 0; }
@@ -51,11 +52,10 @@ input[type='checkbox'] { accent-color: var(--brand); width: 17px; height: 17px; 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .seal { flex: none; }
 /* Compacto y redondeado */
-:root { --r-s: 14px; --r-m: 18px; --r-l: 22px; }
 .button-primary, .button-quiet, .button-danger, .ofi-btn, .lg .lg-btn, .ph-btn-primary, .ph-btn-ghost, .public-action, .admin-entry, .home-hero .ph-btn-ghost { border-radius: 99px; }
 .icon-button { border-radius: 50%; }
 .seal { flex: none; }
 
 /* Lectura más cómoda y superficies sin bordes */
-body { font-size: 15px; background: #f4f2fb; } small { font-size: 12.5px; }
+body { font-size: 14px; } small { font-size: 12.5px; }
 .catalog-panel, .policy-panel, .users-list-panel, .user-detail-panel, .simulator-form, .simulator-result, .activity-panel, .permissions-panel, .metric-item, .ofi-card, .censo, .lg-panel, .lg-door, .registration-layout > *, .reset-card { border-color: transparent !important; }

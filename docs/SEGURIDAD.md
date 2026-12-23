@@ -6,6 +6,8 @@
 - Cada solicitud produce un único código o sesión y exige `pollToken`.
 - Política de datos con fallo cerrado: un valor desconocido equivale a «Nunca».
 - Secretos TOTP cifrados con AES-256-GCM.
+- Cabeceras de seguridad (CSP, sin marcos, sin `Referer`) en la web y la API, y respuestas de la API sin caché.
+- Los cambios de servicios se validan campo a campo.
 - Las tablas v27 definidas en las migraciones activan RLS y retiran el acceso a `anon`/`authenticated`.
 
 ## Votaciones
@@ -25,7 +27,6 @@ Detectados al revisar el código y **no corregidos**, porque cambiarlos puede ro
 | 5 | El token de Administración vive en `localStorage` y es de clave única, sin usuarios individuales | Consola |
 | 6 | Los límites de intentos son en memoria: en serverless no se comparten entre instancias | Toda la API |
 | 7 | No hay PKCE (existen las columnas, pero no se usa) | Flujo de autorización |
-| 8 | `PATCH /admin/services/:id` no valida tipos antes de escribir | Administración |
 
 ## Cuentas de menores
 

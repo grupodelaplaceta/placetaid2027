@@ -4,8 +4,8 @@
   "lang": "es",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#2a0a6b",
-  "theme_color": "#2a0a6b",
+  "background_color": "#250e62",
+  "theme_color": "#250e62",
   "icons": [
     {
       "src": "/favi27plid.png",

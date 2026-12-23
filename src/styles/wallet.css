@@ -25,7 +25,7 @@
 .w-alert { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 24px; background: var(--brand); color: #fff; text-align: left; } .w-alert span { display: grid; flex: 1; min-width: 0; } .w-alert strong { font: 700 15px var(--display); } .w-alert small { color: #e4dbff; }
 .w-actions { grid-template-columns: 1fr; gap: 8px; }
 .w-actions button { display: flex; align-items: center; gap: 14px; padding: 13px 16px 13px 13px; border-radius: 22px; background: #fff; text-align: left; box-shadow: var(--shadow); transition: transform .15s; } .w-actions button:hover { transform: translateX(3px); }
-.w-actions button > span, .home-card > span { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--tone-bg, var(--soft)); color: var(--tone, var(--brand)); }
+.w-actions button > span { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--tone-bg, var(--soft)); color: var(--tone, var(--brand)); }
 .w-actions div { display: grid; flex: 1; } .w-actions strong { font-size: 15px; } .w-actions small { color: var(--ink-2); font-size: 12.5px; } .w-actions button > svg { color: var(--ink-3); }
 .tone-consents, .tone-myPermissions { --tone-bg: #d9f4e6; --tone: #0b6b43; } .tone-apps { --tone-bg: #dcebff; --tone: #1757b0; } .tone-security { --tone-bg: #ffe9c7; --tone: #8a5200; } .tone-vote, .tone-elections { --tone-bg: #ffdfeb; --tone: #a81552; }
 .w-panel { display: grid; gap: 14px; width: 100%; padding: 24px; border-radius: 28px; background: #fff; box-shadow: var(--shadow); } .w-panel h2 { font-size: 22px; } .w-panel > p { margin-top: -10px; color: var(--ink-2); } .w-panel > .button-danger { justify-self: start; }
