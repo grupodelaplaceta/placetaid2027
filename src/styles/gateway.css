@@ -75,37 +75,30 @@
 .lg-official .lg-group-logo { height: 44px; width: auto; filter: brightness(0) invert(1); }
 .lg-official-in > span { padding-left: 16px; border-left: 1px solid #ffffff40; font: 600 14px var(--display); }
 .lg .lg-official .lg-link { color: #fff; }
-/* Placeta Junior: mismo lenguaje que la web de Placeta Junior */
-.lg.lg-junior { --brand: #5b14c9; --soft: #f1eaff; position: relative; isolation: isolate; overflow: hidden; background: #fff; color: #1e1645; font-family: 'Fredoka Variable', var(--display); }
-.lg.lg-junior :is(h1, h2, p, small, strong, span, label, button, input, li, summary) { font-family: inherit; }
-.lg-junior::before, .lg-junior::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; }
-.lg-junior::before { left: -150px; top: 40px; width: 330px; height: 330px; background: #f9cfdf; }
-.lg-junior::after { right: -170px; bottom: -120px; width: 440px; height: 440px; background: #fff0b0; }
-.lg-junior .lg-stripe { height: 8px; }
-.lg-jr-bar { background: #4f0fb5; box-shadow: 0 8px 22px #1e164522; }
-.lg-jr-bar > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(1040px, 100%); margin: 0 auto; padding: 10px 16px; }
-.lg-jr-bar img { height: 50px; width: auto; filter: brightness(0) invert(1); }
-.lg-jr-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 99px; background: #fff; color: #4f0fb5; font-weight: 700; font-size: 14px; text-transform: uppercase; }
-.lg.lg-junior .lg-junior-stage { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 40px; width: min(1040px, 100%); padding: 40px 16px 16px; }
-.lg-jr-hero { display: grid; justify-items: start; gap: 18px; text-transform: uppercase; }
-.lg-jr-tag { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 99px; background: #fff; color: #5b14c9; font-weight: 700; box-shadow: 0 6px 18px #5b14c922; }
-.lg.lg-junior .lg-jr-hero h1 { font-size: clamp(34px, 5.4vw, 58px); font-weight: 700; line-height: 1.04; }
-.lg-jr-hero h1 em { color: #5b14c9; font-style: normal; }
-.lg-jr-hero p { max-width: 44ch; color: #55507a; font-size: 17px; line-height: 1.5; }
-.lg-jr-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.lg-junior .lg-pills li { padding: 9px 4px !important; border: 2px solid #e5dcfa; border-radius: 99px; background: #fff; color: #4a4470; font-size: 14px; font-weight: 700; }
-.lg-junior .lg-pills li.is-current { border-color: #ffd21f; background: #ffd21f; color: #1e1645; box-shadow: 0 4px 0 #c25e00; }
-.lg-junior .lg-pills li.is-done { border-color: #5b14c9; background: #5b14c9; color: #fff; }
-.lg-junior .lg-panel { border: 0; border-radius: 32px; background: #fff; box-shadow: 0 20px 48px #5b14c92b; }
-.lg-junior .lg-h2 { color: #1e1645; font-size: 25px; font-weight: 700; text-transform: uppercase; }
-.lg-junior .lg-lead { color: #55507a; font-size: 16px; }
-.lg-junior .lg-label { color: #1e1645; font-size: 15px; font-weight: 700; text-transform: uppercase; }
-.lg-junior .lg-input { min-height: 56px; border: 2.5px solid #e5dcfa; border-radius: 99px; padding-inline: 22px; background: #fff; font-size: 18px; }
-.lg-junior .lg-input:focus { border-color: #5b14c9; box-shadow: 0 0 0 4px #f1eaff; }
-.lg-junior .lg-btn { min-height: 56px; border-radius: 99px; font-size: 16px; font-weight: 700; text-transform: uppercase; }
-.lg-junior .lg-btn:not(.lg-btn-quiet) { background: #ff8a00; color: #1e1645; box-shadow: 0 5px 0 #c25e00; }
-.lg-junior .lg-btn:not(.lg-btn-quiet):active { translate: 0 3px; box-shadow: 0 2px 0 #c25e00; }
-.lg-junior .lg-btn-quiet { border: 2.5px solid #e5dcfa; background: #fff; color: #5b14c9; }
-.lg-junior .lg-btn:disabled { opacity: .6; }
-.lg-junior .lg-note, .lg-junior .lg-foot { color: #55507a; }
-@media (max-width: 760px) { .lg.lg-junior .lg-junior-stage { grid-template-columns: 1fr; gap: 22px; padding-top: 24px; } .lg-jr-bar img { height: 40px; } .lg-jr-back { padding: 0 14px; font-size: 12px; } .lg-jr-hero p { font-size: 15px; } }
+/* Placeta Junior: la misma tarjeta que la bienvenida de su web (cabecera morada, línea amarilla, botón naranja) */
+.lg.lg-junior { --brand: #5b14c9; --brand-hover: #4a0fa8; --soft: #f1eaff; --line: #e5dcfa; background: #4f0fb5; color: #1e1645; font-family: 'Fredoka Variable', var(--display); }
+.lg.lg-junior :is(h1, h2, p, small, strong, span, label, button, input, li, summary) { font-family: inherit; letter-spacing: 0; }
+.jr-card { width: min(420px, calc(100% - 24px)); margin: auto auto 0; overflow: hidden; border-radius: 28px; background: #fff; box-shadow: 0 24px 60px -20px #14043a99; }
+.jr-head { position: relative; display: grid; place-items: center; padding: 14px 56px; background: #4f0fb5; border-bottom: 5px solid #ffd21f; }
+.jr-head img { height: 56px; width: auto; }
+.jr-back { position: absolute; left: 12px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #ffffff24; color: #fff; }
+.jr-back:hover { background: #ffffff3d; }
+.jr-body { display: grid; gap: 12px; padding: 18px 20px 20px; }
+.jr-app { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border-radius: 99px; background: var(--soft); font-size: 15px; }
+.jr-app .lg-req-mark { width: 32px; height: 32px; border-radius: 50%; background: #fff; }
+.jr-app img { width: 100%; height: 100%; object-fit: contain; }
+.lg-junior .lg-form { gap: 9px; }
+.lg-junior .lg-h2 { font-size: 21px; font-weight: 700; text-transform: uppercase; }
+.lg-junior .lg-lead { font-size: 15px; color: #55507a; }
+.lg-junior .lg-label { font-size: 13px; font-weight: 700; text-transform: uppercase; color: #1e1645; }
+.lg-junior .lg-input { min-height: 52px; padding-inline: 20px; border: 2.5px solid var(--line); border-radius: 99px; background: #fff; font-size: 18px; }
+.lg-junior .lg-input:focus { border-color: #5b14c9; box-shadow: 0 0 0 4px var(--soft); }
+.lg-junior .lg-btn { min-height: 52px; margin-top: 4px; border-radius: 99px; font-size: 17px; font-weight: 700; text-transform: uppercase; }
+.lg-junior .lg-btn:not(.lg-btn-quiet) { background: #ff8a00; color: #1e1645; box-shadow: 0 4px 0 #c25e00; }
+.lg-junior .lg-btn:not(.lg-btn-quiet):disabled { opacity: 1; background: #ffc680; box-shadow: 0 4px 0 #d9a066; }
+.lg-junior .lg-btn-quiet { border: 2.5px solid var(--line); background: #fff; color: #5b14c9; }
+.lg-junior .lg-note { color: #55507a; font-size: 13px; }
+.jr-adult { padding: 10px 20px 12px; border-top: 1px solid var(--line); background: #faf8ff; font-size: 13px; color: #55507a; }
+.jr-adult > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.jr-adult .lg-req { margin-top: 10px; padding: 10px; }
+.lg.lg-junior .lg-foot { margin: 0 auto auto !important; color: #ded0ff; }

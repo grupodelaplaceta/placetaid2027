@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Placeta Junior: login rehecho como una sola tarjeta con el estilo de su web.
+- Pasarela y portada más compactas.
 - Móvil: botón «Abrir PlacetaID en este móvil» al aprobar desde el mismo teléfono (usa el enlace `placetaid://` del QR); botones apilados y pasos legibles en pantallas estrechas.
 - Pasarela rehecha: la aplicación que pide el acceso y los pasos van junto al formulario, también al elegir tipo de cuenta; el DIP obligatorio se anuncia a la vista y la lista completa queda plegada; en móvil la cabecera se recoge al avanzar.
 - Sistema visual 2027 del Grupo: tipografía Sora, paleta oficial, roseta y logotipos nuevos; portada, pasarela de escritorio a dos columnas, pie y consola renovados.

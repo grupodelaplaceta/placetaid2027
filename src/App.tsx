@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
-import { Star,
+import {
   Activity,
   AppWindow,
   ArrowDownUp,
@@ -1718,13 +1718,13 @@ function App() {
       <button type="button" className="lg-btn" onClick={backToChooser}><ArrowLeft size={18} />Volver</button>
     </div>
     return <form className="lg-form" onSubmit={submitJuniorLogin} noValidate>
-      <h2 className="lg-h2">Escribe tus datos</h2>
+      <h2 className="lg-h2">¡Hola! Escribe tus datos</h2>
       <label className="lg-label" htmlFor="lg-jr-dip">Tu DIP</label>
       <input id="lg-jr-dip" className="lg-input lg-input-dip" value={gatewayDip} onChange={(event) => { setGatewayDip(event.target.value.toUpperCase()); setGatewayError('') }} placeholder="12345678Z" maxLength={11} autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus />
       {renderPasswordField('lg-jr-password', 'Tu contraseña')}
       {renderLoginError()}
       <button className="lg-btn" type="submit" disabled={gatewayBusy || !serviceReady || !passwordLoginEnabled || (initialGatewayRequest.bound && (gatewayPreviewLoading || !gatewayPreview))}>{gatewayBusy ? 'Entrando…' : 'Entrar'}<ArrowRight size={16} /></button>
-      <small className="lg-note">¿No recuerdas la contraseña? Pide a un responsable de la Placeta un enlace para cambiarla.</small>
+      <small className="lg-note">¿No recuerdas la contraseña? Pide ayuda a una persona mayor.</small>
     </form>
   }
 
@@ -1787,28 +1787,24 @@ function App() {
     const wrapClass = `lg lg-themed ${junior ? 'lg-junior' : 'lg-id'} ${loginReveal ? 'lg-reveal' : ''}`
 
     if (junior) {
-      const juniorStep = gatewayStage === 'entry' ? 0 : gatewayStage === 'authenticated' ? 2 : 1
+      const app = initialGatewayRequest.bound ? gatewayPreview : null
+      const always = (app?.disclosure.required ?? []).map(protectedFieldLabel).join(', ')
       return <div className={wrapClass} style={revealStyle} data-stage={gatewayStage}>
         <div className="lg-stripe" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-        <header className="lg-jr-bar">
-          <div>
-            <img src="/placeta-junior-logo.png" alt="Placeta Junior" />
-            {!loginAuthed && <button type="button" className="lg-jr-back" onClick={backToChooser}><ArrowLeft size={18} />Cambiar de cuenta</button>}
-          </div>
-        </header>
-        <div className="lg-junior-stage">
-          <div className="lg-jr-hero">
-            <span className="lg-jr-tag"><Star size={18} />¡Hola, explorador!</span>
-            <h1>Tu próxima aventura <em>empieza aquí</em></h1>
-            <p>{initialGatewayRequest.bound ? 'Entra con tu cuenta y vuelve a jugar. Si te atascas, pide ayuda a una persona mayor.' : 'Tu cuenta Junior sirve para entrar en tus juegos y actividades.'}</p>
-            {initialGatewayRequest.bound && <ol className="lg-pills" aria-label="Pasos para entrar">
-              {['Entrar', 'Permisos', 'Listo'].map((label, index) => <li key={label} className={index < juniorStep ? 'is-done' : index === juniorStep ? 'is-current' : ''} aria-current={index === juniorStep ? 'step' : undefined}>{label}</li>)}
-            </ol>}
-          </div>
-          <div className="lg-jr-side">
-          {renderLoginRequest()}
-          <main className="lg-panel" key={gatewayStage}>{renderJuniorStage()}</main>
-          </div>
+        <div className="jr-card">
+          <header className="jr-head">
+            {!loginAuthed && <button type="button" className="jr-back" aria-label="Cambiar de cuenta" onClick={backToChooser}><ArrowLeft size={22} /></button>}
+            <img src="/placeta-junior-blanco.png" alt="Placeta Junior" />
+          </header>
+          <main className="jr-body" key={gatewayStage}>
+            {app && !loginAuthed && <p className="jr-app"><span className="lg-req-mark">{requestingAppLogo ? <img src={requestingAppLogo} alt="" /> : app.app.initials}</span><span>Vas a entrar en <strong>{app.app.name}</strong></span></p>}
+            {initialGatewayRequest.bound && !app && renderLoginRequest()}
+            {renderJuniorStage()}
+          </main>
+          {app && !loginAuthed && <details className="jr-adult">
+            <summary>Para personas adultas{always ? `: se envía siempre el ${always}` : ': datos que se comparten'}<ChevronDown size={14} /></summary>
+            {renderLoginRequest()}
+          </details>}
         </div>
         {statusLine}
       </div>
