@@ -28,11 +28,17 @@ export function documentKeys() {
   }
 }
 
-export function decryptDocument(keys, encrypted) {
+// Texto cifrado con la clave pública del alta (DNI/NIE o la contraseña que fija un tutor).
+export function decryptText(keys, encrypted) {
   if (typeof encrypted !== 'string' || !encrypted || encrypted.length > 700) return null
   try {
-    return normalizeDocument(privateDecrypt({ key: keys.privateKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(encrypted, 'base64')).toString('utf8'))
+    return privateDecrypt({ key: keys.privateKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(encrypted, 'base64')).toString('utf8')
   } catch {
     return null
   }
+}
+
+export function decryptDocument(keys, encrypted) {
+  const text = decryptText(keys, encrypted)
+  return text === null ? null : normalizeDocument(text)
 }

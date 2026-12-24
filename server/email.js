@@ -23,3 +23,16 @@ export async function sendPasswordResetEmail({ to, url, dip, userName, adminName
   }
   return { sent: true }
 }
+
+export async function sendParentalApprovedEmail({ to, dip, minorName }) {
+  const apiKey = process.env.RESEND_API_KEY
+  const from = process.env.RESEND_FROM_EMAIL
+  if (!apiKey || !from || !to) return { sent: false, reason: 'MAIL_NOT_CONFIGURED' }
+  const escape = (value) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: [to], subject: 'Cuenta Junior aprobada', html: `<p>La cuenta Junior de ${escape(minorName)} está aprobada.</p><p>Su DIP es <strong>${escape(dip)}</strong>. Entra con ese DIP y la contraseña que elegiste.</p>` }),
+  })
+  return { sent: response.ok }
+}

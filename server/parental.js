@@ -1,11 +1,14 @@
 // Control Parental: el tutor (18+) pide el alta de un menor de 16 desde una aplicación autorizada,
-// Administración la aprueba y PlacetaID asigna el DIP. La contraseña la pone el tutor con un enlace de un solo uso.
+// Administración la aprueba y PlacetaID asigna el DIP. El tutor fija la contraseña al pedirla: llega cifrada
+// con la clave pública de PlacetaID, así que la aplicación intermediaria no puede leerla. Sin DNI hasta los 16.
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
+import bcrypt from 'bcryptjs'
 import { supabase } from './supabase.js'
-import { sendPasswordResetEmail } from './email.js'
+import { sendParentalApprovedEmail } from './email.js'
+import { decryptText, documentKeys } from './identity-document.js'
 import { ageOn } from './registration.js'
-import { buildPasswordResetUrl, createPasswordResetExpiry, generateDip, hashPasswordResetToken, isValidEmail, makePasswordResetToken } from './password-reset.js'
+import { generateDip, isValidEmail, isValidPassword } from './password-reset.js'
 import { hashToken, isValidDip, normalizeDip, secureEquals } from './security.js'
 
 export const TUTOR_PROOF_MS = 30 * 60 * 1000
@@ -72,6 +75,11 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
       const privacy = clean(body.privacy_version).slice(0, 40)
       if (!terms || !privacy || body.declares_guardianship !== true) return fail(res, 400, 'ACCEPTANCE_REQUIRED', 'Faltan aceptaciones o la declaración de tutela.')
 
+      const keys = documentKeys()
+      if (!keys) return fail(res, 503, 'REGISTRATION_DISABLED', 'El alta está cerrada temporalmente.')
+      const password = decryptText(keys, body.encrypted_password)
+      if (!password || !isValidPassword(password)) return fail(res, 400, 'INVALID_PASSWORD', 'La contraseña necesita 8 caracteres o más, con letras y números, sin símbolos.')
+
       const { data: mine, error } = await supabase.from('plid_v27_parental_requests').select('name,surname,birth_date,status').eq('tutor_user_id', who.tutor.id)
       if (error) throw error
       const same = (row) => row.status !== 'rejected' && row.birth_date === body.birth_date && String(row.name).toLowerCase() === name.toLowerCase() && String(row.surname).toLowerCase() === surname.toLowerCase()
@@ -79,7 +87,7 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
       if (mine.filter((row) => row.status === 'pending').length >= MAX_PENDING) return fail(res, 429, 'TOO_MANY_REQUESTS', 'Hay demasiadas solicitudes pendientes.')
 
       const stored = await supabase.from('plid_v27_parental_requests').insert({
-        app_id: who.app.id, tutor_user_id: who.tutor.id, name, surname, birth_date: body.birth_date,
+        app_id: who.app.id, tutor_user_id: who.tutor.id, name, surname, birth_date: body.birth_date, password_hash: await bcrypt.hash(password, 12),
         terms_version: terms, privacy_version: privacy, status: 'pending',
       })
       if (stored.error?.code === '23505') return fail(res, 409, 'ALREADY_REQUESTED', 'Esta vinculación ya se había pedido.')
@@ -109,7 +117,7 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
 
   router.get('/admin/parental', requireAdmin, async (_req, res) => {
     try {
-      const { data, error } = await supabase.from('plid_v27_parental_requests').select('*').order('created_at', { ascending: false }).limit(200)
+      const { data, error } = await supabase.from('plid_v27_parental_requests').select('id,status,name,surname,birth_date,created_at,last_reviewed_at,tutor_user_id,minor_user_id').order('created_at', { ascending: false }).limit(200)
       if (error) throw error
       const requests = []
       for (const row of data) {
@@ -160,8 +168,13 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
         return fail(res, 409, 'REQUEST_NOT_VALID', 'El tutor ya no está activo o el menor ya tiene 16 años. Rechaza la solicitud.')
       }
       const minor = await createMinor(row)
+      const credential = await supabase.from('plid_v27_legacy_credentials').upsert({ user_id: minor.id, password_hash: row.password_hash, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      if (credential.error) {
+        await supabase.from('solicitantes').delete().eq('id', minor.id)
+        throw credential.error
+      }
       const done = await supabase.from('plid_v27_parental_requests')
-        .update({ status: 'approved', minor_user_id: minor.id, decided_at: new Date().toISOString(), last_reviewed_at: new Date().toISOString() }).eq('id', row.id)
+        .update({ status: 'approved', password_hash: null, minor_user_id: minor.id, decided_at: new Date().toISOString(), last_reviewed_at: new Date().toISOString() }).eq('id', row.id)
       if (done.error) {
         await supabase.from('solicitantes').delete().eq('id', minor.id)
         throw done.error
@@ -169,15 +182,10 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
       claimed = false
       await audit('parental_approved', minor.id, { tutor_user_id: tutor.id, request_id: row.id })
 
-      // Enlace de un solo uso (48 h) para que el tutor ponga la contraseña. Si falla, se genera otro desde Identidades.
-      const token = makePasswordResetToken()
-      const expiresAt = createPasswordResetExpiry()
-      const url = buildPasswordResetUrl(process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`, token)
-      const byEmail = isValidEmail(tutor.email)
-      const link = await supabase.from('plid_v27_password_reset_links').insert({ user_id: minor.id, token_hash: hashPasswordResetToken(token), expires_at: expiresAt, delivered_to: byEmail ? 'tutor_email' : 'admin_copy' })
-      if (link.error) return res.status(201).json({ ok: true, dip: minor.dip, emailed: false })
-      const mail = byEmail ? await sendPasswordResetEmail({ to: tutor.email, url, dip: minor.dip, userName: `${row.name} ${row.surname}`, adminName: 'Administración (Control Parental)' }).catch(() => ({ sent: false })) : { sent: false }
-      res.status(201).json({ ok: true, dip: minor.dip, emailed: mail.sent, expiresAt, ...(mail.sent ? {} : { url }) })
+      const mail = isValidEmail(tutor.email)
+        ? await sendParentalApprovedEmail({ to: tutor.email, dip: minor.dip, minorName: `${row.name} ${row.surname}` }).catch(() => ({ sent: false }))
+        : { sent: false }
+      res.status(201).json({ ok: true, dip: minor.dip, emailed: mail.sent })
     } catch (error) {
       if (claimed) await release(req.params.id)
       handleDbError(res, error)
@@ -188,7 +196,7 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
     try {
       const row = await claim(req.params.id, 'rejected')
       if (!row) return fail(res, 409, 'REQUEST_ALREADY_PROCESSED', 'La solicitud ya se había resuelto.')
-      const { error } = await supabase.from('plid_v27_parental_requests').update({ name: null, surname: null, birth_date: null, decided_at: new Date().toISOString() }).eq('id', row.id)
+      const { error } = await supabase.from('plid_v27_parental_requests').update({ name: null, surname: null, birth_date: null, password_hash: null, decided_at: new Date().toISOString() }).eq('id', row.id)
       if (error) throw error
       await audit('parental_rejected', row.tutor_user_id, { request_id: row.id })
       res.json({ ok: true })

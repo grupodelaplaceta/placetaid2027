@@ -2,7 +2,7 @@
 
 ## Sin publicar
 
-- Control Parental: el tutor pide el alta de un menor de 16 desde una aplicación permitida, Administración aprueba y PlacetaID asigna el DIP. Requiere migración y `PLACETAID_V27_PARENTAL_APPS`.
+- Control Parental: el tutor pide el alta de un menor de 16 desde una aplicación permitida, el tutor fija su contraseña (cifrada), Administración aprueba y PlacetaID asigna el DIP. Requiere migración y `PLACETAID_V27_PARENTAL_APPS`.
 - El alta pide DNI o NIE cifrado en el navegador, valida la letra de control y guarda solo su huella para impedir duplicados. Requiere migración y dos variables nuevas.
 - Alta pública `POST /api/public/register`: crea una identidad activa con DIP y contraseña, sin correo. Solo 16 años o más. Rol `visitante` salvo `PLACETAID_V27_REGISTRATION_ROLE=miembro`.
 - Las identidades con rol `visitante` no entran en ningún censo de votación.
