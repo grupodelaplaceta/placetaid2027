@@ -17,6 +17,7 @@ import { legacyApi } from './legacy/api.js'
 import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
 import { createRegistrationRoutes } from './registration.js'
+import { createParentalRoutes } from './parental.js'
 
 export const api = Router()
 
@@ -1825,6 +1826,7 @@ api.post('/public/presentations/verify', presentationLimiter, async (req, res) =
 
 api.use(createPhotoRoutes({ requireAdmin, requireUserSession, handleDbError, fail }))
 api.use(createElectionRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
+api.use(createParentalRoutes({ requireAdmin, handleDbError, fail, calculateAge, userStatus }))
 api.use(legacyApi)
 
 export { calculateAge, mapIntegration, mapService, requireAdmin }

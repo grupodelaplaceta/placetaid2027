@@ -44,6 +44,7 @@ import { Star,
 import { QrCode } from './login/QrCode'
 import { Elections } from './votes/Elections'
 import { AdminElections } from './votes/AdminElections'
+import { AdminParental } from './parental/AdminParental'
 import { AdminPhoto } from './holder/AdminPhoto'
 import { Seal } from './votes/Seal'
 import { DipCard } from './holder/DipCard'
@@ -52,7 +53,7 @@ import { Wallet, prettyDate, type WalletApp, type WalletSection } from './holder
 type Role = 'administrador' | 'miembro' | 'entidad' | 'visitante'
 type IntegrationStatus = 'authorized' | 'disabled' | 'pending'
 type AgeLimit = 0 | 16 | 18
-type View = 'home' | 'register' | 'applications' | 'users' | 'permissions' | 'gateway' | 'myPermissions' | 'simulator' | 'activity' | 'resetPassword' | 'elections' | 'adminElections'
+type View = 'home' | 'register' | 'applications' | 'users' | 'permissions' | 'gateway' | 'myPermissions' | 'simulator' | 'activity' | 'resetPassword' | 'elections' | 'adminElections' | 'adminParental'
 type ProtectedField = 'dip' | 'email' | 'phone' | 'photo' | 'identityVerified'
 type ScopeValue = boolean | 'required'
 type UserStatus = 'active' | 'pending' | 'restricted' | 'suspended' | 'closed'
@@ -546,7 +547,7 @@ function App() {
     return () => { active = false }
   }, [])
   useEffect(() => {
-    if (!['applications', 'users', 'permissions', 'adminElections'].includes(view) || adminSyncing) return
+    if (!['applications', 'users', 'permissions', 'adminElections', 'adminParental'].includes(view) || adminSyncing) return
     async function loadAdminCatalog() {
       let token = adminToken
       if (!token) {
@@ -1833,6 +1834,7 @@ function App() {
           <button className={`nav-item ${view === 'permissions' ? 'active' : ''}`} onClick={() => setView('permissions')}><CheckCheck size={17} /><span>Permisos personales</span>{pendingConsentCount > 0 && <span className="nav-count">{pendingConsentCount}</span>}</button>
           <div className="nav-caption nav-caption-spaced">PARTICIPACIÓN</div>
           <button className={`nav-item ${view === 'adminElections' ? 'active' : ''}`} onClick={() => setView('adminElections')}><Vote size={17} /><span>Votaciones</span></button>
+          <button className={`nav-item ${view === 'adminParental' ? 'active' : ''}`} onClick={() => setView('adminParental')}><ShieldCheck size={17} /><span>Control Parental</span></button>
           <div className="nav-caption nav-caption-spaced">ACCESO</div>
           <button className="nav-item" onClick={() => setView('gateway')}><Fingerprint size={17} /><span>Pasarela DIP</span></button>
           <button className={`nav-item ${view === 'simulator' ? 'active' : ''}`} onClick={() => setView('simulator')}><ShieldCheck size={17} /><span>Simulador de acceso</span></button>
@@ -1852,7 +1854,7 @@ function App() {
           {view !== 'gateway' && <header className="public-topbar"><div className="public-brand-pair"><button className="public-brand" aria-label="Volver al inicio de PlacetaID" onClick={() => setView('home')}><span className="brand-mark"><Fingerprint size={21} /></span><span><strong>placeta<span>id</span></strong><small>IDENTIDAD DIGITAL</small></span></button></div><div className="public-topbar-actions">{gatewayUser && <button className="public-action" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{gatewayUser && view !== 'myPermissions' && <button className="public-action" onClick={() => { setWalletSection('dip'); setView('myPermissions') }}><Fingerprint size={15} />Mi DIP</button>}{view !== 'elections' && <button className="public-action" onClick={() => setView('elections')}><Vote size={15} />Votaciones</button>}<button className="admin-entry" onClick={() => setView('applications')}><LockKeyhole size={14} />Administración</button></div></header>}
         </> : <>
           <header className="topbar">
-            <div className="breadcrumbs"><span>PlacetaID</span><ChevronRight size={14} /><strong>{{ applications: 'Aplicaciones', users: 'Usuarios', permissions: 'Permisos personales', gateway: 'Pasarela DIP', myPermissions: 'Mis permisos', simulator: 'Simulador de acceso', activity: 'Registro de actividad', adminElections: 'Votaciones' }[view as 'activity']}</strong></div>
+            <div className="breadcrumbs"><span>PlacetaID</span><ChevronRight size={14} /><strong>{{ applications: 'Aplicaciones', users: 'Usuarios', permissions: 'Permisos personales', gateway: 'Pasarela DIP', myPermissions: 'Mis permisos', simulator: 'Simulador de acceso', activity: 'Registro de actividad', adminElections: 'Votaciones', adminParental: 'Control Parental' }[view as 'activity']}</strong></div>
             <div className="topbar-actions"><span className={`environment-pill system-${supabaseStatus}`}><span />{supabaseStatus === 'ready' ? 'SUPABASE EN LÍNEA' : supabaseStatus === 'checking' ? 'CONECTANDO…' : supabaseStatus === 'migration' ? 'MIGRACIÓN PENDIENTE' : 'API SIN CONEXIÓN'}</span><button className="icon-button" aria-label="Notificaciones" onClick={() => showToast('No hay notificaciones nuevas')}><Bell size={17} /><i /></button><span className="topbar-divider" /><span className="topbar-admin">AM</span></div>
           </header>
           <div className={`prototype-banner system-banner-${supabaseStatus}`}><Sparkles size={15} /><span><strong>{supabaseStatus === 'ready' ? deviceBridgeConfigured ? 'PlacetaID v27 · conectado' : 'Supabase conectado · puente de dispositivos pendiente' : supabaseStatus === 'checking' ? 'Comprobando el servicio' : supabaseStatus === 'migration' ? 'Falta aplicar la migración' : 'PlacetaID no está conectado'}</strong><span>{supabaseStatus === 'ready' ? deviceBridgeConfigured ? 'Aplicaciones y autenticación usan Supabase; el puente seguro de dispositivos está configurado.' : 'Supabase está activo, pero falta configurar PLACETAID_V27_DEVICE_KEY en el servidor para sincronizar los dispositivos.' : supabaseStatus === 'migration' ? 'Aplica la migración v27 antes de usar el catálogo.' : supabaseStatus === 'offline' ? 'Comprueba el servidor API y las credenciales de Supabase.' : 'Verificando API y tablas de Supabase…'}</span></span><button onClick={() => fetch('/api/health').then((response) => response.json()).then((health) => { setSupabaseStatus(health.ok ? 'ready' : health.migrationRequired ? 'migration' : 'offline'); setDeviceBridgeConfigured(health.deviceBridgeConfigured === true); showToast(health.ok ? 'Conexión Supabase verificada' : 'Supabase necesita atención') }).catch(() => { setSupabaseStatus('offline'); showToast('No se pudo contactar con la API') })}>Comprobar <ArrowRight size={14} /></button></div>
@@ -2040,6 +2042,7 @@ function App() {
 
         {view === 'gateway' && renderGateway()}
         {view === 'elections' && <Elections onLogin={() => setView('gateway')} />}
+        {view === 'adminParental' && <AdminParental token={adminToken} />}
         {view === 'adminElections' && <AdminElections token={adminToken} onExpired={() => { localStorage.removeItem('plid27.adminToken'); setAdminToken(''); setView('home'); showToast('La sesión de Administración ha caducado') }} />}
 
         {view === 'simulator' && <div className="page-content simulator-page">
