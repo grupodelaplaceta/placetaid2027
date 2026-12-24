@@ -150,3 +150,47 @@ test('cargar la pasarela no consume los intentos de contraseña', async () => {
   const result = await call('/public/password-authenticate', { method: 'POST', headers, body: { dip: DIP, password: PASSWORD } })
   assert.equal(result.status, 200)
 })
+
+test('la contraseña de v27 manda: el sistema antiguo no la rechaza ni la pisa', async () => {
+  const { createServer } = await import('node:http')
+  let calls = 0
+  // Sistema antiguo que sigue aceptando únicamente la contraseña vieja.
+  const oldHash = await bcrypt.hash('Antigua12', 4)
+  const legacy = createServer((req, res) => {
+    let raw = ''
+    req.on('data', (chunk) => { raw += chunk })
+    req.on('end', () => {
+      calls += 1
+      const ok = JSON.parse(raw).password === 'Antigua12'
+      res.writeHead(ok ? 200 : 401, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(ok ? { ok: true, passwordHash: oldHash } : { ok: false }))
+    })
+  })
+  await new Promise((resolve) => legacy.listen(0, '127.0.0.1', resolve))
+  Object.assign(process.env, { PLACETAID_V27_DEVICE_KEY: 'k'.repeat(40), PLACETAID_V27_LEGACY_AUTH_URL: `http://127.0.0.1:${legacy.address().port}` })
+  try {
+    const enter = (password) => call('/public/password-authenticate', { method: 'POST', body: { dip: DIP, password, clientId: 'plid27_test', redirectUri: CALLBACK, serviceKey: 'general' } })
+    assert.equal((await enter(PASSWORD)).status, 200)
+    assert.equal((await enter('Antigua12')).status, 401)
+    assert.equal((await enter(PASSWORD)).status, 200)
+    assert.equal(calls, 0)
+    // Sin contraseña en v27 todavía se importa la del sistema antiguo.
+    db.tables.plid_v27_legacy_credentials = []
+    assert.equal((await enter('Antigua12')).status, 200)
+    assert.equal(calls, 1)
+  } finally {
+    process.env.PLACETAID_V27_DEVICE_KEY = ''
+    delete process.env.PLACETAID_V27_LEGACY_AUTH_URL
+    legacy.close()
+  }
+})
+
+test('sin contraseña previa en v27: tras cambiarla por enlace se puede entrar', async () => {
+  db.tables.plid_v27_legacy_credentials = []
+  const token = 'enlace-de-prueba'
+  db.tables.plid_v27_password_reset_links = [{ id: 1, user_id: 1, token_hash: hashToken(token), expires_at: '2999-01-01T00:00:00Z', used_at: null }]
+  const changed = await call('/public/password-reset', { method: 'POST', body: { token, password: 'Nueva1234' } })
+  assert.equal(changed.status, 200, JSON.stringify(changed.body))
+  const entered = await call('/public/password-authenticate', { method: 'POST', body: { dip: DIP, password: 'Nueva1234', clientId: 'plid27_test', redirectUri: CALLBACK, serviceKey: 'general' } })
+  assert.equal(entered.status, 200)
+})

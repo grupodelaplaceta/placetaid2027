@@ -1128,31 +1128,6 @@ async function verifyLegacyPassword(dip, password) {
   }
 }
 
-async function updateLegacyPasswordHash(dip, passwordHash) {
-  const deviceKey = String(process.env.PLACETAID_V27_DEVICE_KEY || '')
-  if (deviceKey.length < 32) throw new Error('LEGACY_PASSWORD_BRIDGE_NOT_CONFIGURED')
-  const apiBase = String(process.env.PLACETAID_V27_LEGACY_AUTH_URL || 'https://id.laplaceta.org').trim()
-  const baseUrl = new URL(apiBase)
-  if (baseUrl.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(baseUrl.hostname)) {
-    throw new Error('Legacy credential bridge must use HTTPS')
-  }
-  const response = await fetch(new URL('/api/internal/legacy/credentials/set', baseUrl), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-PlacetaID-Device-Key': deviceKey,
-    },
-    body: JSON.stringify({ dip, passwordHash }),
-    signal: AbortSignal.timeout(8000),
-  })
-  const payload = await response.json().catch(() => null)
-  if (response.status === 404 && payload?.error === 'LEGACY_IDENTITY_NOT_FOUND') return false
-  if (!response.ok || payload?.ok !== true) {
-    throw new Error(`Legacy password update failed with HTTP ${response.status}`)
-  }
-  return true
-}
-
 async function importLegacyIdentity(dip, profile) {
   const fullName = String(profile.nombre || '').trim().slice(0, 160)
   const alias = String(profile.placeid || `PLID-${dip}`).trim().slice(0, 80)
@@ -1223,8 +1198,20 @@ api.post('/public/password-authenticate', passwordLimiter, async (req, res) => {
       credential = data
     }
 
-    const legacyResult = await verifyLegacyPassword(dip, password)
-    if (legacyResult.status === 'verified') {
+    // La contraseña guardada en v27 manda. El sistema antiguo solo se consulta para
+    // quien todavía no tiene ninguna aquí, y así nunca puede pisar un cambio.
+    if (credential) {
+      if (!await bcrypt.compare(password, credential.password_hash)) {
+        return fail(res, 401, 'INVALID_CREDENTIALS', 'El DIP o la contraseña no son correctos.')
+      }
+    } else {
+      const legacyResult = await verifyLegacyPassword(dip, password)
+      if (legacyResult.status === 'unavailable') {
+        return fail(res, 503, 'LEGACY_CREDENTIAL_SERVICE_UNAVAILABLE', 'No se puede comprobar la contraseña ahora. Inténtalo de nuevo en unos minutos.')
+      }
+      if (legacyResult.status !== 'verified') {
+        return fail(res, 401, 'INVALID_CREDENTIALS', 'El DIP o la contraseña no son correctos.')
+      }
       if (!user) {
         user = await importLegacyIdentity(dip, legacyResult.profile)
       }
@@ -1237,16 +1224,6 @@ api.post('/public/password-authenticate', passwordLimiter, async (req, res) => {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' })
       if (credentialUpsertError) throw credentialUpsertError
-    } else if (legacyResult.status === 'not_found') {
-      if (!credential || !await bcrypt.compare(password, credential.password_hash)) {
-        return fail(res, 401, 'INVALID_CREDENTIALS', 'El DIP o la contraseña no son correctos.')
-      }
-    } else if (legacyResult.status === 'unavailable') {
-      if (!credential || !await bcrypt.compare(password, credential.password_hash)) {
-        return fail(res, 503, 'LEGACY_CREDENTIAL_SERVICE_UNAVAILABLE', 'No se puede comprobar la contraseña ahora. Inténtalo de nuevo en unos minutos.')
-      }
-    } else {
-      return fail(res, 401, 'INVALID_CREDENTIALS', 'El DIP o la contraseña no son correctos.')
     }
 
     let request = null
