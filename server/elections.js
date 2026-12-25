@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit'
 import { createHmac, randomBytes } from 'node:crypto'
 import { supabase } from './supabase.js'
 import { CATEGORIES, eligibleCategories } from './categories.js'
+import { pushElection } from './push.js'
 
 const PAGE = 1000
 const UUID_LIKE = /^[\w-]{1,64}$/
@@ -219,6 +220,7 @@ export function createElectionRoutes({ requireAdmin, requireUserSession, handleD
     const census = await censusFor(row.category)
     if (!census) return fail(res, 409, 'EMPTY_CENSUS', 'No hay ninguna identidad en el censo de esta categoría.')
     await transition(req, res, 'draft', { status: 'open', opened_at: new Date().toISOString(), census, verification_code: verificationCode(row) }, 'election_opened')
+    if (res.statusCode === 200) await pushElection(row.category, row.id, calculateAge)
   }))
 
   router.post('/admin/elections/:id/close', requireAdmin, route(async (req, res) => {

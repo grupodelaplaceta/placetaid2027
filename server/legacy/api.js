@@ -5,6 +5,7 @@ import { randomBytes, randomUUID, createHmac } from 'node:crypto'
 import { supabase } from '../supabase.js'
 import { hashToken, isValidDip, normalizeDip, secureEquals } from '../security.js'
 import { CATEGORIES, JUNTA_ROLES } from '../categories.js'
+import { pushToDip } from '../push.js'
 
 export const legacyApi = Router()
 
@@ -119,7 +120,7 @@ function requireBoundDevice(req, res, dip) {
   })
 }
 
-async function listPendingAuthRequests(userId, dip) {
+export async function listPendingAuthRequests(userId, dip) {
   const [{ data: legacyRequests, error: legacyError }, { data: requests, error: requestError }] = await Promise.all([
     supabase.from('plid_v27_legacy_auth_requests').select('*')
       .eq('user_id', userId).eq('status', 'pending').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(20),
@@ -163,7 +164,7 @@ async function listPendingAuthRequests(userId, dip) {
   ].sort((a, b) => String(b.creadoEn || '').localeCompare(String(a.creadoEn || '')))
 }
 
-async function insertNotification({ dip, title, message, type, objectId }) {
+async function insertNotification({ dip, title, message, type, objectId, push = true }) {
   const { error } = await supabase.from('rsp_notificaciones').insert({
     id: randomUUID(),
     nivel: 'info',
@@ -178,6 +179,7 @@ async function insertNotification({ dip, title, message, type, objectId }) {
     canal: 'inapp',
   })
   if (error) throw error
+  if (push) await pushToDip(dip, type, objectId)
 }
 
 function mapVote(row) {
@@ -822,7 +824,7 @@ legacyApi.get('/admin/documentos/:id', async (req, res) => {
   } catch (error) { errorResponse(res, error) }
 })
 
-async function updateSignature(req, res, rejected = false) {
+export async function updateSignature(req, res, rejected = false) {
   const dip = normalizeDip(req.body?.dip)
   if (!isValidDip(dip)) return res.status(400).json({ error: 'DIP requerido' })
   const bound = await requireBoundDevice(req, res, dip)
@@ -851,7 +853,7 @@ async function updateSignature(req, res, rejected = false) {
   }
   const { error } = await supabase.from('rsp_documentos').update(patch).eq('id', doc.id)
   if (error) throw error
-  await insertNotification({ dip, title: rejected ? `Documento rechazado: ${doc.titulo}` : `Documento firmado: ${doc.titulo}`, message: rejected ? `Has rechazado el documento "${doc.titulo}".` : `Has firmado el documento "${doc.titulo}".`, type: 'documento', objectId: doc.id })
+  await insertNotification({ dip, title: rejected ? `Documento rechazado: ${doc.titulo}` : `Documento firmado: ${doc.titulo}`, message: rejected ? `Has rechazado el documento "${doc.titulo}".` : `Has firmado el documento "${doc.titulo}".`, type: 'documento', objectId: doc.id, push: false })
   if (req.path.includes('/admin/')) return res.json({ success: true, estado: state, firmado: !rejected, documento: { ...doc, ...patch } })
   res.json({ success: true, estado: state, firmado: !rejected, firmaRecibida: Boolean(req.body?.firma_base64) })
 }

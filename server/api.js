@@ -13,7 +13,9 @@ import {
   isValidPassword,
   makePasswordResetToken,
 } from './password-reset.js'
-import { legacyApi } from './legacy/api.js'
+import { legacyApi, listPendingAuthRequests, updateSignature } from './legacy/api.js'
+import { createMobileRoutes, recordEvent, tooManyFailures } from './mobile.js'
+import { pushToUser } from './push.js'
 import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
 import { createRegistrationRoutes } from './registration.js'
@@ -29,6 +31,7 @@ const optionalTables = [
   ['plid_v27_election_participation', 'receipt'],
   ['plid_v27_election_ballots', 'choice'],
   ['plid_v27_photos', 'image'],
+  ['plid_v27_push_tokens', 'token'],
 ]
 
 const migrationTables = [
@@ -1077,11 +1080,13 @@ api.post('/public/identify', identifyLimiter, async (req, res) => {
         }
         throw notificationError
       }
+      await pushToUser(user.id, 'auth_request', request.id)
     }
     res.status(201).json({
       requestId: request.id,
       pollToken: createPollToken(request.id),
       method: request.method,
+      codeAllowed: request.method === 'mobile' && Boolean(authenticator?.enabled),
       confirmationCode: request.request_code,
       expiresAt: request.expires_at,
       app: app ? { name: app.name } : null,
@@ -1352,10 +1357,15 @@ api.post('/public/authenticate', totpLimiter, async (req, res) => {
     const { data: request, error: requestError } = await supabase.from('plid_v27_auth_requests').select('*').eq('id', requestId).maybeSingle()
     if (requestError) throw requestError
     if (!request || request.status !== 'pending' || Date.parse(request.expires_at) <= Date.now()) return fail(res, 410, 'REQUEST_EXPIRED', 'La solicitud de acceso ha caducado. Empieza de nuevo.')
-    if (request.method !== 'authenticator') return fail(res, 409, 'DEVICE_CONFIRMATION_REQUIRED', 'Confirma la solicitud desde el dispositivo indicado.')
+    // Con la app vinculada se puede aprobar con el aviso o escribiendo el código del Autentificador.
+    if (!['authenticator', 'mobile'].includes(request.method)) return fail(res, 409, 'DEVICE_CONFIRMATION_REQUIRED', 'Confirma la solicitud desde el dispositivo indicado.')
+    if (await tooManyFailures(request.user_id, 'totp_failed')) return fail(res, 429, 'TOO_MANY_ATTEMPTS', 'Demasiados intentos. Espera 15 minutos.')
     const { data: secret, error: secretError } = await supabase.from('plid_v27_authenticators').select('secret_encrypted,enabled').eq('user_id', request.user_id).maybeSingle()
     if (secretError) throw secretError
-    if (!secret?.enabled || !verifyTotp(decryptSecret(secret.secret_encrypted), code)) return fail(res, 401, 'INVALID_TOTP', 'El código del Autentificador no es válido.')
+    if (!secret?.enabled || !verifyTotp(decryptSecret(secret.secret_encrypted), code)) {
+      await recordEvent(request.user_id, 'totp_failed')
+      return fail(res, 401, 'INVALID_TOTP', 'El código del Autentificador no es válido.')
+    }
     const { data: authorized, error: updateError } = await supabase.from('plid_v27_auth_requests').update({ status: 'authorized', completed_at: new Date().toISOString() }).eq('id', request.id).eq('status', 'pending').select('*').maybeSingle()
     if (updateError) throw updateError
     if (!authorized) return fail(res, 409, 'REQUEST_ALREADY_PROCESSED', 'La solicitud ya se ha procesado. Inicia un nuevo acceso.')
@@ -1827,6 +1837,7 @@ api.post('/public/presentations/verify', presentationLimiter, async (req, res) =
 api.use(createPhotoRoutes({ requireAdmin, requireUserSession, handleDbError, fail }))
 api.use(createElectionRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
 api.use(createParentalRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
+api.use(createMobileRoutes({ requireAdmin, handleDbError, fail, calculateAge, userStatus, listPendingAuthRequests, updateSignature }))
 api.use(legacyApi)
 
 export { calculateAge, mapIntegration, mapService, requireAdmin }

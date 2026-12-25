@@ -76,6 +76,7 @@ type GatewayResponse = {
   requestId?: string
   pollToken?: string
   confirmationCode?: string
+  codeAllowed?: boolean
   expiresAt?: string
   method?: GatewayMethod
   claims?: Record<string, string | boolean | undefined>
@@ -432,6 +433,7 @@ function App() {
   const [gatewayIdentifyRetrySeconds, setGatewayIdentifyRetrySeconds] = useState(0)
   const [gatewayNeedsEnrollment, setGatewayNeedsEnrollment] = useState(false)
   const [gatewayOtp, setGatewayOtp] = useState('')
+  const [gatewayCodeAllowed, setGatewayCodeAllowed] = useState(false)
   const [gatewayPassword, setGatewayPassword] = useState('')
   const [gatewayRequestId, setGatewayRequestId] = useState('')
   const gatewayPollToken = useRef('')
@@ -909,6 +911,7 @@ function App() {
       setGatewayRequestId(payload.requestId)
       gatewayPollToken.current = payload.pollToken || ''
       setGatewayConfirmationCode(payload.confirmationCode || '')
+      setGatewayCodeAllowed(Boolean(payload.codeAllowed))
       setGatewayExpiresAt(payload.expiresAt ? Date.parse(payload.expiresAt) : Date.now() + 295_000)
       setGatewayNow(Date.now())
       setGatewayMethod(payload.method)
@@ -1675,6 +1678,7 @@ function App() {
         </div>
         {renderLoginError()}
         {loginExpired && <button type="button" className="lg-btn" disabled={gatewayBusy} onClick={() => void submitGatewayDip()}>{gatewayBusy ? 'Generando…' : 'Pedir un código nuevo'}</button>}
+        {gatewayCodeAllowed && !loginExpired && <button type="button" className="lg-link lg-link-block" onClick={() => { setGatewayOtp(''); setGatewayError(''); setGatewayMethod('authenticator') }}>Escribir el código de la app</button>}
         {passwordLink}
       </div>
     }
