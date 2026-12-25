@@ -1,7 +1,6 @@
 package org.laplaceta.placetaid
 
 import android.net.Uri
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -49,10 +48,12 @@ fun Raiz(app: MainActivity) = TemaPlaceta {
         val documento = app.documento
         when {
             documento != null -> Legal(app, documento)
-            app.token == null -> Vincular(app)
+            app.token == null -> Acceso(app)
             app.verCuenta -> Cuenta(app)
             else -> Principal(app)
         }
+        app.hoja?.let { Hoja(it) { app.hoja = null } }
+        app.pregunta?.let { Ventana(it) { app.pregunta = null } }
         app.exito?.let { Exito(it) { app.exito = null } }
     }
 }
@@ -101,7 +102,7 @@ private fun Cuerpo(app: MainActivity, contenido: @Composable ColumnScope.() -> U
 }
 
 @Composable
-private fun Campo(
+fun Campo(
     valor: String, etiqueta: String, tipo: KeyboardType = KeyboardType.Text, icono: ImageVector? = null, secreto: Boolean = false, cambiar: (String) -> Unit
 ) {
     var ver by remember { mutableStateOf(false) }
@@ -126,63 +127,6 @@ private fun FilaEnlace(icono: ImageVector, titulo: String, detalle: String, puls
         Text(detalle, color = Apagado, fontSize = 12.sp, lineHeight = 16.sp)
     }
     Icon(Iconos.Siguiente, null, Modifier.size(20.dp), tint = Apagado)
-}
-
-@Composable
-private fun Vincular(app: MainActivity) {
-    var dip by remember { mutableStateOf("") }
-    var clave by remember { mutableStateOf("") }
-    var totp by remember { mutableStateOf("") }
-    var pideTotp by remember { mutableStateOf(false) }
-    var acepto by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp)).background(Fondo)) {
-            Roseta(220.dp, Color.White.copy(alpha = .06f), Modifier.align(Alignment.TopStart).offset((-90).dp, (-40).dp).rotate(giro(70)))
-            Roseta(160.dp, Color.White.copy(alpha = .08f), Modifier.align(Alignment.BottomEnd).offset(50.dp, 40.dp).rotate(-giro(50)))
-            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Entrada {
-                    Box(contentAlignment = Alignment.Center) {
-                        Roseta(112.dp, Color.White, Modifier.rotate(giro(30)))
-                        Image(painterResource(R.drawable.marca_oscura), "Grupo de La Placeta", Modifier.size(58.dp))
-                    }
-                }
-                Text("PlacetaID", color = Color.White, style = MaterialTheme.typography.headlineLarge)
-                Text("Tu identidad de La Placeta, en tu móvil.", color = Suave, textAlign = TextAlign.Center)
-            }
-        }
-        Column(Modifier.padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Entrada(1) {
-                Tarjeta {
-                    Text("Vincula este móvil", style = MaterialTheme.typography.titleLarge)
-                    if (app.mensaje.isNotBlank()) Text(app.mensaje, color = Rojo, fontWeight = FontWeight.SemiBold)
-                    if (app.ocupado) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Morado, trackColor = Palido)
-                    Campo(dip, "DIP", icono = Iconos.Cuenta) { dip = it.uppercase().take(9) }
-                    Campo(clave, "Contraseña", KeyboardType.Password, Iconos.Candado, true) { clave = it.take(64) }
-                    if (pideTotp) Campo(totp, "Código del Autentificador", KeyboardType.Number, Iconos.Llave) { totp = it.filter(Char::isDigit).take(6) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { acepto = !acepto }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(acepto, { acepto = it })
-                        Text("He leído y acepto los términos y la política de privacidad.", fontSize = 13.sp, lineHeight = 18.sp)
-                    }
-                    Boton("Vincular", Modifier.fillMaxWidth(), Iconos.Huella, activo = dip.length == 9 && clave.isNotEmpty() && acepto && !app.ocupado) {
-                        app.confirmar("Vincular este móvil") {
-                            try {
-                                val r = pedir("/app/link", cuerpo = cuerpo("dip" to dip, "password" to clave, "totp" to totp, "deviceName" to Build.MODEL, "acceptTerms" to true, "legalVersion" to VERSION_LEGAL))
-                                app.caja.guardar("token", r.getString("deviceToken"))
-                                app.token = r.getString("deviceToken")
-                                clave = ""
-                                app.exito = "Móvil vinculado"
-                                app.alEntrar()
-                            } catch (e: Fallo) {
-                                if (e.codigo == "TOTP_REQUIRED") pideTotp = true
-                                throw e
-                            }
-                        }
-                    }
-                }
-            }
-            Entrada(2) { Documentos(app) }
-        }
-    }
 }
 
 @Composable
@@ -235,10 +179,12 @@ private fun Cuenta(app: MainActivity) {
                                 if (d.optBoolean("current")) Etiqueta("Este móvil", VerdeClaro, Verde)
                             }
                             Boton("Desvincular", estilo = Estilo.TEXTO) {
-                                app.confirmar("Desvincular un dispositivo") {
-                                    pedir("/app/devices/${d.getString("id")}", app.token, metodo = "DELETE")
-                                    if (d.optBoolean("current")) app.olvidar() else dispositivos = dispositivos - d
-                                    app.exito = "Dispositivo desvinculado"
+                                app.pregunta = Pregunta(Iconos.Movil, "¿Desvincular ${d.optString("name")}?", "Dejará de poder aprobar accesos y firmar con tu identidad. Para volver a usarlo habrá que vincularlo de nuevo.", "Desvincular") {
+                                    app.confirmar("Desvincular un dispositivo") {
+                                        pedir("/app/devices/${d.getString("id")}", app.token, metodo = "DELETE")
+                                        if (d.optBoolean("current")) app.olvidar() else dispositivos = dispositivos - d
+                                        app.exito = "Dispositivo desvinculado"
+                                    }
                                 }
                             }
                         }
@@ -246,6 +192,7 @@ private fun Cuenta(app: MainActivity) {
                 }
             }
             Entrada(1) { Documentos(app) }
+            Text(LEMA, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Morado, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.navigationBarsPadding())
         }
     }
@@ -410,10 +357,15 @@ private fun Firmas(app: MainActivity) {
                         listOf("reject" to "Rechazar", "sign" to "Firmar").forEach { (accion, nombre) ->
                             val firma = accion == "sign"
                             Boton(nombre, Modifier.weight(1f), if (firma) Iconos.Firma else Iconos.Cerrar, if (firma) Estilo.PRINCIPAL else Estilo.CONTORNO, !app.ocupado) {
-                                app.confirmar("$nombre «${d.optString("title")}»") {
-                                    pedir("/app/documents/${Uri.encode(id)}/$accion", app.token, cuerpo("hash" to d.getString("hash")))
-                                    app.exito = if (firma) "Documento firmado" else "Documento rechazado"
-                                    cargar()
+                                app.pregunta = Pregunta(
+                                    if (firma) Iconos.Firma else Iconos.Cerrar, "¿$nombre este documento?",
+                                    "«${d.optString("title")}». La decisión queda registrada con tu identidad.", nombre
+                                ) {
+                                    app.confirmar("$nombre «${d.optString("title")}»") {
+                                        pedir("/app/documents/${Uri.encode(id)}/$accion", app.token, cuerpo("hash" to d.getString("hash")))
+                                        app.exito = if (firma) "Documento firmado" else "Documento rechazado"
+                                        cargar()
+                                    }
                                 }
                             }
                         }
@@ -455,10 +407,13 @@ private fun Votaciones(app: MainActivity) {
                         }
                     }
                     Boton("Votar", Modifier.fillMaxWidth(), Iconos.Voto, activo = eleccion.isNotEmpty() && !app.ocupado) {
-                        app.confirmar("Depositar tu voto. No se puede cambiar.") {
-                            pedir("/app/public/elections/${v.getString("id")}/vote", app.token, cuerpo("choice" to eleccion))
-                            app.exito = "Voto depositado"
-                            cargar()
+                        val opcion = v.lista("choices").first { it.getString("id") == eleccion }.optString("label")
+                        app.pregunta = Pregunta(Iconos.Voto, "¿Votar «$opcion»?", "Una vez depositado el voto no se puede cambiar.", "Depositar voto") {
+                            app.confirmar("Depositar tu voto") {
+                                pedir("/app/public/elections/${v.getString("id")}/vote", app.token, cuerpo("choice" to eleccion))
+                                app.exito = "Voto depositado"
+                                cargar()
+                            }
                         }
                     }
                 }
@@ -467,90 +422,3 @@ private fun Votaciones(app: MainActivity) {
     }
 }
 
-@Composable
-private fun Familia(app: MainActivity) {
-    var datos by remember { mutableStateOf<JSONObject?>(null) }
-    suspend fun cargar() { datos = pedir("/app/public/family", app.token) }
-    LaunchedEffect(Unit) { app.lanzar { cargar() } }
-    fun ordenar(motivo: String, orden: JSONObject) = app.confirmar(motivo) {
-        pedir("/app/public/family", app.token, orden)
-        app.exito = "Guardado"
-        cargar()
-    }
-    val d = datos ?: return
-    if (d.lista("minors").isEmpty()) Vacio(Iconos.Familia, "Sin menores a tu cargo", "Las cuentas Junior que des de alta aparecerán aquí.")
-    d.lista("minors").forEachIndexed { i, m ->
-        Entrada(i) {
-            Tarjeta {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Roseta(52.dp, Morado)
-                        Text(m.optString("name").take(1), color = Color.White, style = MaterialTheme.typography.titleLarge)
-                    }
-                    Column {
-                        Text(m.optString("name"), style = MaterialTheme.typography.titleMedium)
-                        Text("DIP ${m.optString("dip")}", color = Apagado)
-                    }
-                }
-            }
-        }
-    }
-    d.lista("accounts").forEach { c ->
-        val iban = c.getString("iban")
-        fun limite(nombre: String) = if (c.isNull(nombre)) "" else c.optString(nombre)
-        var operacion by remember(c.toString()) { mutableStateOf(limite("limiteOperacion")) }
-        var dia by remember(c.toString()) { mutableStateOf(limite("limiteDia")) }
-        var mes by remember(c.toString()) { mutableStateOf(limite("limiteMes")) }
-        fun control(bloqueada: Boolean) = cuerpo(
-            "accion" to "control", "iban" to iban, "bloqueada" to bloqueada,
-            "limiteOperacion" to operacion.ifBlank { null }, "limiteDia" to dia.ifBlank { null }, "limiteMes" to mes.ifBlank { null }
-        )
-        Entrada(1) {
-            Tarjeta {
-                Text("Placetas de ${c.optString("nombre")}", color = Apagado)
-                Text("${c.opt("saldo")} Pz", style = MaterialTheme.typography.headlineLarge)
-                Interruptor(Iconos.Candado, "Bloquear la cuenta", c.optBoolean("bloqueada")) { ordenar("Cambiar el bloqueo", control(it)) }
-                Interruptor(Iconos.Familia, "Yo apruebo sus amigos", c.optBoolean("aprobarAmigos")) { ordenar("Cambiar quién aprueba", cuerpo("accion" to "modo", "iban" to iban, "aprobar" to it)) }
-            }
-        }
-        Entrada(2) {
-            Tarjeta {
-                Text("Límites de gasto", style = MaterialTheme.typography.titleMedium)
-                Campo(operacion, "Cada vez (Pz)", KeyboardType.Decimal) { operacion = it }
-                Campo(dia, "Al día (Pz)", KeyboardType.Decimal) { dia = it }
-                Campo(mes, "Al mes (Pz)", KeyboardType.Decimal) { mes = it }
-                Boton("Guardar límites", Modifier.fillMaxWidth(), activo = !app.ocupado) { ordenar("Guardar los límites", control(c.optBoolean("bloqueada"))) }
-                val socio = c.optJSONObject("membresia")
-                if (socio != null && socio.optString("estado") != "active") Boton("Pagar cuota (${socio.opt("cuota")} Pz)", Modifier.fillMaxWidth(), estilo = Estilo.CONTORNO) {
-                    ordenar("Pagar la cuota", cuerpo("accion" to "cuota", "iban" to iban))
-                }
-            }
-        }
-        val amigos = c.lista("amigos").filter { it.optString("estado") != "rechazado" }
-        if (amigos.isNotEmpty()) Entrada(3) {
-            Tarjeta {
-                Text("Amigos", style = MaterialTheme.typography.titleMedium)
-                amigos.forEach { a ->
-                    val pendiente = a.optString("estado") == "pendiente"
-                    Text("${a.optString("alias")} · ${a.optString("nombre")}", fontWeight = FontWeight.Bold)
-                    if (pendiente) Etiqueta("Pide ser su amigo", AmbarClaro, Ambar)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Boton(if (pendiente) "Rechazar" else "Quitar", Modifier.weight(1f), estilo = Estilo.CONTORNO) {
-                            ordenar("Quitar amigo", cuerpo("accion" to "amigo", "id" to a.getString("id"), "aprobar" to false))
-                        }
-                        if (pendiente) Boton("Aprobar", Modifier.weight(1f), Iconos.Check) { ordenar("Aprobar amigo", cuerpo("accion" to "amigo", "id" to a.getString("id"), "aprobar" to true)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Interruptor(icono: ImageVector, texto: String, activo: Boolean, cambiar: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-) {
-    Icon(icono, null, Modifier.size(20.dp), tint = Morado)
-    Text(texto, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-    Switch(activo, cambiar, colors = SwitchDefaults.colors(checkedTrackColor = Morado))
-}

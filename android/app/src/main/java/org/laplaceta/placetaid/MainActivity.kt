@@ -33,6 +33,9 @@ class MainActivity : FragmentActivity() {
     var exito by mutableStateOf<String?>(null)
     var documento by mutableStateOf<Documento?>(null)
     var verCuenta by mutableStateOf(false)
+    var paso by mutableStateOf(0)
+    var hoja by mutableStateOf<Guia?>(null)
+    var pregunta by mutableStateOf<Pregunta?>(null)
 
     private val permiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -79,6 +82,9 @@ class MainActivity : FragmentActivity() {
         token = null
         yo = null
         verCuenta = false
+        hoja = null
+        pregunta = null
+        paso = 0
         pestana = "accesos"
     }
 

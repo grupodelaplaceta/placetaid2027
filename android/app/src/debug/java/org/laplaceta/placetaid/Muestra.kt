@@ -11,11 +11,18 @@ object Muestra {
         val pantalla = app.intent.getStringExtra("muestra") ?: return false
         activa = true
         app.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        if (pantalla != "vincular") {
+        val pasos = listOf("vincular", "paso-dip", "paso-clave", "paso-condiciones")
+        if (pantalla in pasos) app.paso = pasos.indexOf(pantalla)
+        else {
             app.token = "muestra"
             when (pantalla) {
                 "cuenta" -> app.verCuenta = true
                 "legal" -> app.documento = PRIVACIDAD
+                "panel", "ventana" -> {
+                    app.pestana = "familia"
+                    if (pantalla == "panel") app.hoja = guiaDeMuestra
+                    else app.pregunta = Pregunta(Iconos.Candado, "¿Bloquear la cuenta de Lucía?", "No podrá gastar ni enviar Placetas hasta que la desbloquees. Su saldo se conserva.", "Bloquear") {}
+                }
                 else -> app.pestana = pantalla
             }
             app.yo = respuesta("/app/me")
