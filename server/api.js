@@ -1719,7 +1719,8 @@ api.post('/public/accept-legal', async (req, res) => {
   if (!requestId || !accepted) return fail(res, 400, 'LEGAL_ACCEPTANCE_REQUIRED', 'Debes aceptar los documentos para continuar.')
   if (!requirePollToken(req, res, requestId)) return
   try {
-    const { data: request, error } = await supabase.from('plid_v27_auth_requests').select('id,user_id,status,expires_at').eq('id', requestId).maybeSingle()
+    // La fila entera: sin app_id y redirect_uri, al aceptar los textos se perdía la aplicación de destino.
+    const { data: request, error } = await supabase.from('plid_v27_auth_requests').select('*').eq('id', requestId).maybeSingle()
     if (error) throw error
     if (!request || request.status !== 'authorized' || Date.parse(request.expires_at) <= Date.now()) return fail(res, 410, 'REQUEST_EXPIRED', 'La solicitud de acceso ha caducado.')
     const rows = ['terms', 'privacy'].map((document_type) => ({ user_id: request.user_id, document_type, version: 'v27-2026-10' }))

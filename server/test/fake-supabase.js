@@ -65,6 +65,9 @@ export async function startFakeSupabase() {
     const offset = Number(url.searchParams.get('offset')) || 0
     const limit = Number(url.searchParams.get('limit'))
     if (offset || limit) result = result.slice(offset, limit ? offset + limit : undefined)
+    // Como PostgREST, devuelve solo las columnas pedidas (sin relaciones anidadas).
+    const select = url.searchParams.get('select')
+    if (select && select !== '*' && !/[(:]/.test(select)) result = result.map((row) => Object.fromEntries(select.split(',').filter((column) => column in row).map((column) => [column, row[column]])))
     const single = String(req.headers.accept).includes('vnd.pgrst.object')
     if (single && result.length !== 1) {
       res.writeHead(406, { 'Content-Type': 'application/json' })
