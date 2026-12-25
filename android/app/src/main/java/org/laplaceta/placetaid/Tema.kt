@@ -48,7 +48,7 @@ private val colores = lightColorScheme(
 )
 
 private val letra = Typography().let { t ->
-    fun TextStyle.texto() = copy(fontFamily = Jakarta)
+    fun TextStyle.texto() = copy(fontFamily = Jakarta, letterSpacing = 0.sp)
     fun TextStyle.titular() = copy(fontFamily = Sora, fontWeight = FontWeight.Bold, letterSpacing = (-0.015).em)
     t.copy(
         headlineLarge = t.headlineLarge.titular().copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold),
