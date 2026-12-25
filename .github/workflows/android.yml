@@ -27,7 +27,16 @@ jobs:
           FCM_API_KEY: ${{ vars.FCM_API_KEY }}
           FCM_PROJECT_ID: ${{ vars.FCM_PROJECT_ID }}
           FCM_SENDER_ID: ${{ vars.FCM_SENDER_ID }}
-        run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleDebug
+          KEYSTORE_BASE64: ${{ secrets.PLACETAID_KEYSTORE_BASE64 }}
+          PLACETAID_KEYSTORE_PASSWORD: ${{ secrets.PLACETAID_KEYSTORE_PASSWORD }}
+        run: |
+          export PLACETAID_VERSION_CODE=$((270000 + GITHUB_RUN_NUMBER))
+          echo "versionCode de esta compilación: $PLACETAID_VERSION_CODE"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export PLACETAID_KEYSTORE="$RUNNER_TEMP/placetaid.keystore"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$PLACETAID_KEYSTORE"
+          fi
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleDebug
       - name: Guardar el APK de pruebas
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

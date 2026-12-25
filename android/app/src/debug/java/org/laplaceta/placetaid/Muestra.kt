@@ -12,8 +12,11 @@ object Muestra {
         activa = true
         app.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val pasos = listOf("vincular", "paso-dip", "paso-clave", "paso-condiciones")
+        if (pantalla == "bloqueada" || pantalla == "actualizar") {
+            app.version = Version(JSONObject().put(if (pantalla == "bloqueada") "version_minima" else "version_ultima", Int.MAX_VALUE).put("url", "https://laplaceta.org").put("mensaje", "Mensaje de ejemplo escrito en SILP."))
+        }
         if (pantalla in pasos) app.paso = pasos.indexOf(pantalla)
-        else {
+        else if (pantalla != "bloqueada" && pantalla != "actualizar") {
             app.token = "muestra"
             when (pantalla) {
                 "cuenta" -> app.verCuenta = true

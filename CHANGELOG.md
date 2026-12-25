@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- App móvil: actualizaciones y versiones bloqueadas desde SILP (Innovación > Control de aplicaciones).
 - App Android PlacetaID (`android/`): accesos, códigos, firmas, votaciones y Familia, con avisos push. Requiere la migración `20261226_placetaid_v27_app.sql`.
 - API `/api/app/*`: el token del dispositivo lo genera el servidor.
 - Con la app vinculada, la pasarela admite también el código del Autentificador, con bloqueo tras 5 fallos.

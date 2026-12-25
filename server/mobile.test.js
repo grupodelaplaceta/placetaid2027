@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs'
 import { startFakeSupabase } from './test/fake-supabase.js'
 
 const db = await startFakeSupabase()
-Object.assign(process.env, { SUPABASE_URL: db.url, SUPABASE_SERVICE_KEY: 'k', PLID27_SESSION_SECRET: 's'.repeat(40), PLID27_ENCRYPTION_KEY: 'e'.repeat(40), PLACETAID_V27_ADMIN_KEY: 'admin-clave', PLACETAID_ADMIN_KEY: '', PLACETAID_V27_FCM_SERVICE_ACCOUNT: '' })
+Object.assign(process.env, { SUPABASE_URL: db.url, SUPABASE_SERVICE_KEY: 'k', PLID27_SESSION_SECRET: 's'.repeat(40), PLID27_ENCRYPTION_KEY: 'e'.repeat(40), PLACETAID_V27_ADMIN_KEY: 'admin-clave', PLACETAID_ADMIN_KEY: '', PLACETAID_V27_FCM_SERVICE_ACCOUNT: '', PLACETAID_V27_SILP_URL: '' })
 const { createApp } = await import('./app.js')
 const { hashToken } = await import('./security.js')
 
@@ -102,4 +102,28 @@ test('avisos push: solo tipo e identificador, sin datos personales', async () =>
   assert.equal(sent.length, 1)
   assert.deepEqual(Object.keys(sent[0].data).sort(), ['body', 'id', 'title', 'type'])
   assert.equal(JSON.stringify(sent[0]).includes('00000001A'), false)
+})
+
+test('una versión bloqueada en SILP no pasa; sin SILP no se bloquea a nadie', async () => {
+  const real = globalThis.fetch
+  let down = false
+  globalThis.fetch = (url, options) => {
+    if (!String(url).startsWith('https://silp.test/')) return real(url, options)
+    if (down) return Promise.reject(new Error('caído'))
+    return Promise.resolve(Response.json({ version_minima: 5, version_ultima: 9, url: 'http://inseguro', mensaje: 'Actualiza' }))
+  }
+  process.env.PLACETAID_V27_SILP_URL = 'https://silp.test'
+  try {
+    const info = await call('/app/version')
+    assert.deepEqual(info.body, { version_minima: 5, version_ultima: 9, url: '', mensaje: 'Actualiza' })
+    assert.equal((await call('/app/me')).status, 426)
+    const headers = { 'X-App-Version': '5' }
+    assert.equal((await real(`${base}/app/me`, { headers })).status, 401)
+    down = true
+    process.env.PLACETAID_V27_SILP_URL = 'https://silp.test/otro'
+    assert.equal((await call('/app/me')).status, 401)
+  } finally {
+    globalThis.fetch = real
+    process.env.PLACETAID_V27_SILP_URL = ''
+  }
 })

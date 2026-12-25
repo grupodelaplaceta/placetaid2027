@@ -11,6 +11,7 @@ import { supabase } from './supabase.js'
 import { createRandomToken, decryptSecret, encryptSecret, hashToken, isValidDip, normalizeDip, verifyTotp } from './security.js'
 import { createElectionRoutes } from './elections.js'
 import { createParentalRoutes } from './parental.js'
+import { appControl, blockOldApp } from './appVersion.js'
 import { pushToUser } from './push.js'
 
 // La misma versión que los textos de la app (Legal.kt) y la pasarela.
@@ -97,6 +98,9 @@ export function createMobileRoutes(deps) {
       next()
     } catch (error) { handleDbError(res, error) }
   }
+
+  router.get('/app/version', async (_req, res) => { res.set('Cache-Control', 'no-store').json(await appControl()) })
+  router.use('/app', blockOldApp)
 
   router.post('/app/link', linkLimiter, route(async (req, res) => {
     const dip = normalizeDip(req.body?.dip)

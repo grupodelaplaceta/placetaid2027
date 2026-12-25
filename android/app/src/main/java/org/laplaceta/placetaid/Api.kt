@@ -18,6 +18,7 @@ suspend fun pedir(ruta: String, token: String? = null, cuerpo: JSONObject? = nul
             conexion.connectTimeout = 10_000
             conexion.readTimeout = 20_000
             conexion.instanceFollowRedirects = false
+            conexion.setRequestProperty("X-App-Version", BuildConfig.VERSION_CODE.toString())
             token?.let { conexion.setRequestProperty("X-Device-Token", it) }
             if (cuerpo != null) {
                 conexion.doOutput = true

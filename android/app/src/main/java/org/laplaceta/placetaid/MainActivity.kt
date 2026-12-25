@@ -36,6 +36,9 @@ class MainActivity : FragmentActivity() {
     var paso by mutableStateOf(0)
     var hoja by mutableStateOf<Guia?>(null)
     var pregunta by mutableStateOf<Pregunta?>(null)
+    var version by mutableStateOf<Version?>(null)
+    var avisoCerrado by mutableStateOf(false)
+    private var muestra = false
 
     private val permiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -48,9 +51,25 @@ class MainActivity : FragmentActivity() {
         caja = Caja(this)
         token = caja.leer("token")
         abrir(intent)
-        val muestra = Muestra.preparar(this)
+        // Lo último que se supo: una versión bloqueada lo sigue estando sin conexión.
+        caja.leer("version")?.let { version = runCatching { Version(JSONObject(it)) }.getOrNull() }
+        muestra = Muestra.preparar(this)
         setContent { Raiz(this) }
         if (token != null && !muestra) alEntrar()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!muestra) comprobarVersion()
+    }
+
+    private fun comprobarVersion() {
+        lifecycleScope.launch {
+            runCatching { pedir("/app/version") }.onSuccess {
+                caja.guardar("version", it.toString())
+                version = Version(it)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -97,6 +116,7 @@ class MainActivity : FragmentActivity() {
                 tarea()
             } catch (e: Fallo) {
                 if (e.codigo == "DEVICE_NOT_LINKED" || e.codigo == "DEVICE_AUTHENTICATION_REQUIRED") olvidar()
+                if (e.codigo == "UPDATE_REQUIRED") comprobarVersion()
                 mensaje = e.message.orEmpty()
             } finally {
                 ocupado = false

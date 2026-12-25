@@ -55,6 +55,10 @@ fun Raiz(app: MainActivity) = TemaPlaceta {
         app.hoja?.let { Hoja(it) { app.hoja = null } }
         app.pregunta?.let { Ventana(it) { app.pregunta = null } }
         app.exito?.let { Exito(it) { app.exito = null } }
+        app.version?.let { v ->
+            if (v.bloqueada) Bloqueada(app, v)
+            else if (v.hayNueva && v.url != null && !app.avisoCerrado) AvisoNueva(app, v, v.url)
+        }
     }
 }
 

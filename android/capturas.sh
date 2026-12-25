@@ -23,7 +23,7 @@ done
 sleep 25
 "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
 mkdir -p capturas
-for m in vincular paso-dip paso-clave paso-condiciones accesos codigos firmas votaciones familia panel ventana cuenta legal; do
+for m in vincular paso-dip paso-clave paso-condiciones accesos codigos firmas votaciones familia panel ventana cuenta legal bloqueada actualizar; do
   "$ADB" shell am force-stop org.laplaceta.placetaid
   "$ADB" shell am start -W -n org.laplaceta.placetaid/.MainActivity --es muestra "$m" >/dev/null
   sleep 9
@@ -33,7 +33,7 @@ done
 python3 -m pip install -q --break-system-packages pillow
 python3 - <<'PY'
 from PIL import Image, ImageDraw
-nombres = "vincular paso-dip paso-clave paso-condiciones accesos codigos firmas votaciones familia panel ventana cuenta legal".split()
+nombres = "vincular paso-dip paso-clave paso-condiciones accesos codigos firmas votaciones familia panel ventana cuenta legal bloqueada actualizar".split()
 w, h, m = 360, 800, 14
 hoja = Image.new("RGB", (4 * (w + m) + m, ((len(nombres) + 3) // 4) * (h + 30 + m) + m), "#d9d6e8")
 d = ImageDraw.Draw(hoja)

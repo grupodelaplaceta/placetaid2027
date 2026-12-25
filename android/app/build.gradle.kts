@@ -14,10 +14,23 @@ android {
         applicationId = "org.laplaceta.placetaid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 270001
-        versionName = "27.0.0-dev"
+        // Cada compilación sube el número: es el que se escribe en SILP para publicar o bloquear.
+        val numero = System.getenv("PLACETAID_VERSION_CODE")?.toIntOrNull() ?: 270001
+        versionCode = numero
+        versionName = "27.0.${numero - 270000}"
         buildConfigField("String", "ORIGEN", "\"${findProperty("ORIGEN") ?: "https://placetaid-web-plan2027.vercel.app"}\"")
         for (nombre in listOf("FCM_APP_ID", "FCM_API_KEY", "FCM_PROJECT_ID", "FCM_SENDER_ID")) buildConfigField("String", nombre, dato(nombre))
+    }
+    // Para que una versión se instale encima de la anterior las dos tienen que ir firmadas con la misma clave.
+    // La clave no está en el repositorio: llega por secreto (ver README). Sin ella, clave de depuración.
+    System.getenv("PLACETAID_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { ruta ->
+        signingConfigs.create("placeta") {
+            storeFile = file(ruta)
+            storePassword = System.getenv("PLACETAID_KEYSTORE_PASSWORD")
+            keyAlias = "placetaid"
+            keyPassword = System.getenv("PLACETAID_KEYSTORE_PASSWORD")
+        }
+        buildTypes.configureEach { signingConfig = signingConfigs.getByName("placeta") }
     }
     buildFeatures {
         compose = true

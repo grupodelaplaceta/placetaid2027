@@ -27,3 +27,20 @@ GitHub Actions lo compila en cada cambio de `android/`.
 ## Diseño
 El de laplaceta.org (sistema visual 2027): tinta #250e62, morado #6d28d9, papel, roseta; Sora en titulares y Plus Jakarta Sans en texto (OFL), iconos Lucide (ISC). Ver `licencias/`.
 Los textos legales son los de la pasarela (`Legal.kt`); «Datos en este móvil» está pendiente de revisión.
+
+## Actualizaciones y versiones bloqueadas
+
+Se gobiernan en SILP: **Innovación > Control de aplicaciones**. El número que se escribe allí es el `versionCode`
+(270000 + número de ejecución del flujo `android`; sale en su registro).
+
+Para que una actualización se instale encima de la anterior hace falta una clave de firma fija. Se crea una vez y se
+guarda fuera del repositorio:
+
+```bash
+keytool -genkeypair -keystore placetaid.keystore -alias placetaid -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 placetaid.keystore   # secreto PLACETAID_KEYSTORE_BASE64
+```
+
+La contraseña va en el secreto `PLACETAID_KEYSTORE_PASSWORD`. Si se pierde la clave, habrá que desinstalar para actualizar.
+
+En el servidor de PlacetaID, `PLACETAID_V27_SILP_URL` indica dónde está SILP (por defecto `https://silp-pi.vercel.app`).
