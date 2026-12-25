@@ -14,7 +14,7 @@ Cada decisión pide huella, cara o PIN. La pantalla no se puede capturar. Los me
 
 ## Para que funcione
 1. Fusionar esta rama (incluye Control Parental) y aplicar las migraciones `20261225_placetaid_v27_parental.sql` y `20261226_placetaid_v27_app.sql`.
-2. Avisos push: crear un proyecto de Firebase con la app `org.laplaceta.placetaid`.
+2. Avisos push: crear un proyecto de Firebase con la app `org.laplaceta.id`.
    - En Vercel: `PLACETAID_V27_FCM_SERVICE_ACCOUNT` (JSON de la cuenta de servicio).
    - Al compilar (variables del repositorio en GitHub): `FCM_APP_ID`, `FCM_API_KEY`, `FCM_PROJECT_ID`, `FCM_SENDER_ID`.
 3. Visto bueno de protección de datos (y de Firebase como encargado).
