@@ -2,10 +2,13 @@ package org.laplaceta.placetaid
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -27,11 +30,16 @@ class MainActivity : FragmentActivity() {
     var codigoEnlace by mutableStateOf("")
     var mensaje by mutableStateOf("")
     var ocupado by mutableStateOf(false)
+    var exito by mutableStateOf<String?>(null)
+    var documento by mutableStateOf<Documento?>(null)
+    var verCuenta by mutableStateOf(false)
 
     private val permiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
+        // Cabeceras en tinta bajo la barra de estado: iconos claros arriba y oscuros abajo.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         // Sin capturas ni vista previa en recientes: aquí hay códigos y documentos.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         caja = Caja(this)
@@ -56,7 +64,7 @@ class MainActivity : FragmentActivity() {
             "auth_request" -> pestana = "accesos"
             "documento" -> pestana = "firmas"
             "votacion" -> pestana = "votaciones"
-            "dispositivo" -> pestana = "codigos"
+            "dispositivo" -> verCuenta = true
         }
     }
 
@@ -70,6 +78,7 @@ class MainActivity : FragmentActivity() {
         listOf("token", "totp").forEach { caja.guardar(it, null) }
         token = null
         yo = null
+        verCuenta = false
         pestana = "accesos"
     }
 

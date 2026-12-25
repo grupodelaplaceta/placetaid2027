@@ -13,7 +13,11 @@ object Muestra {
         app.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (pantalla != "vincular") {
             app.token = "muestra"
-            app.pestana = pantalla
+            when (pantalla) {
+                "cuenta" -> app.verCuenta = true
+                "legal" -> app.documento = PRIVACIDAD
+                else -> app.pestana = pantalla
+            }
             app.yo = respuesta("/app/me")
         }
         return true

@@ -32,7 +32,7 @@ async function call(path, { method = 'GET', body, token } = {}) {
   const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `10.2.0.${address % 250}`, ...(token ? { 'X-Device-Token': token } : {}) }, body: body && JSON.stringify(body) })
   return { status: response.status, body: await response.json() }
 }
-const link = (id, extra = {}) => call('/app/link', { method: 'POST', body: { dip: `0000000${id}A`, password: PASSWORD, deviceName: 'Móvil', acceptTerms: true, ...extra } })
+const link = (id, extra = {}) => call('/app/link', { method: 'POST', body: { dip: `0000000${id}A`, password: PASSWORD, deviceName: 'Móvil', acceptTerms: true, legalVersion: 'v27-2026-10', ...extra } })
 function totp(secret) {
   const bits = [...secret].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('')
   const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)))
@@ -46,6 +46,7 @@ test('vincular: contraseña, edad y bloqueo por intentos', async () => {
   assert.equal((await link(1, { password: 'mala12345' })).status, 401)
   assert.equal((await link(3)).body.error, 'MINOR_GATEWAY_ONLY')
   assert.equal((await link(1, { acceptTerms: false })).status, 400)
+  assert.equal((await link(1, { legalVersion: 'antigua' })).status, 400)
   for (let i = 0; i < 5; i += 1) await link(4, { password: 'mala12345' })
   assert.equal((await link(4)).status, 429)
 })

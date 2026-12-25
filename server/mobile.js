@@ -13,6 +13,8 @@ import { createElectionRoutes } from './elections.js'
 import { createParentalRoutes } from './parental.js'
 import { pushToUser } from './push.js'
 
+// La misma versión que los textos de la app (Legal.kt) y la pasarela.
+const LEGAL_VERSION = 'v27-2026-10'
 const LIFETIME_MS = 365 * 24 * 60 * 60 * 1000
 const FAILURE_WINDOW_MS = 15 * 60 * 1000
 const MAX_FAILURES = 5
@@ -98,7 +100,7 @@ export function createMobileRoutes(deps) {
 
   router.post('/app/link', linkLimiter, route(async (req, res) => {
     const dip = normalizeDip(req.body?.dip)
-    if (!isValidDip(dip) || req.body?.acceptTerms !== true) return fail(res, 400, 'INVALID_LINK', 'Escribe tu DIP y acepta los términos y la privacidad.')
+    if (!isValidDip(dip) || req.body?.acceptTerms !== true || req.body?.legalVersion !== LEGAL_VERSION) return fail(res, 400, 'INVALID_LINK', 'Escribe tu DIP y acepta los términos y la privacidad.')
     const user = await userBy('dip', dip)
     if (user && await tooManyFailures(user.id, 'app_link_failed')) return fail(res, 429, 'TOO_MANY_ATTEMPTS', 'Demasiados intentos. Espera 15 minutos.')
     const passwordOk = await passwordMatches(user?.id, req.body?.password)
@@ -124,6 +126,11 @@ export function createMobileRoutes(deps) {
       expires_at: new Date(Date.now() + LIFETIME_MS).toISOString(), last_seen_at: new Date().toISOString(),
     }).select('id').single()
     if (error) throw error
+    const accepted = await supabase.from('plid_v27_legal_acceptances').upsert(
+      ['terms', 'privacy'].map((document_type) => ({ user_id: user.id, document_type, version: LEGAL_VERSION, context: 'device' })),
+      { onConflict: 'user_id,document_type,version', ignoreDuplicates: true },
+    )
+    if (accepted.error) throw accepted.error
     await recordEvent(user.id, 'device_linked', { method: 'mobile', app: 'placetaid-android' })
     await pushToUser(user.id, 'dispositivo', device.id, { except: device.id })
     res.status(201).json({ deviceToken: token, dip: user.dip })

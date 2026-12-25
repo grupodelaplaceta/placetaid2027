@@ -23,7 +23,7 @@ done
 sleep 25
 "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
 mkdir -p capturas
-for m in vincular accesos codigos firmas votaciones familia; do
+for m in vincular accesos codigos firmas votaciones familia cuenta legal; do
   "$ADB" shell am force-stop org.laplaceta.placetaid
   "$ADB" shell am start -W -n org.laplaceta.placetaid/.MainActivity --es muestra "$m" >/dev/null
   sleep 9
@@ -33,12 +33,12 @@ done
 python3 -m pip install -q --break-system-packages pillow
 python3 - <<'PY'
 from PIL import Image, ImageDraw
-nombres = "vincular accesos codigos firmas votaciones familia".split()
+nombres = "vincular accesos codigos firmas votaciones familia cuenta legal".split()
 w, h, m = 360, 800, 14
-hoja = Image.new("RGB", (6 * (w + m) + m, h + 30 + 2 * m), "#d9d6e8")
+hoja = Image.new("RGB", (4 * (w + m) + m, 2 * (h + 30 + m) + m), "#d9d6e8")
 d = ImageDraw.Draw(hoja)
 for i, n in enumerate(nombres):
-    x, y = m + i % 6 * (w + m), m + i // 6 * (h + 30 + m)
+    x, y = m + i % 4 * (w + m), m + i // 4 * (h + 30 + m)
     hoja.paste(Image.open(f"capturas/{n}.png").convert("RGB").resize((w, h), Image.LANCZOS), (x, y))
     d.text((x + 4, y + h + 8), n, fill="#1d1744")
 hoja.save("capturas/hoja.jpg", quality=80)

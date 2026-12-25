@@ -25,4 +25,5 @@ Cada decisión pide huella, cara o PIN. La pantalla no se puede capturar. Los me
 GitHub Actions lo compila en cada cambio de `android/`.
 
 ## Diseño
-El de laplaceta.org (sistema visual 2027): tinta #250e62, morado #6d28d9, papel, roseta y tipografía Sora (OFL, ver `licencias/`).
+El de laplaceta.org (sistema visual 2027): tinta #250e62, morado #6d28d9, papel, roseta; Sora en titulares y Plus Jakarta Sans en texto (OFL), iconos Lucide (ISC). Ver `licencias/`.
+Los textos legales son los de la pasarela (`Legal.kt`); «Datos en este móvil» está pendiente de revisión.
