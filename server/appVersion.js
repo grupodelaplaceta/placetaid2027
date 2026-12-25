@@ -2,9 +2,24 @@
 // Si SILP no responde se usa lo último conocido; sin nada conocido no se bloquea a nadie.
 const TTL_MS = 60_000
 const NONE = { version_minima: 0, version_ultima: 0, url: '', mensaje: '' }
+// Mínimo fijo de este servidor: las compilaciones anteriores llevaban la roseta equivocada en el icono.
+// SILP puede subirlo, nunca bajarlo. Las pruebas lo anulan con PLACETAID_V27_APP_MINIMUM=0.
+const FLOOR = 270011
+const FLOOR_MESSAGE = 'Hay que actualizar la app. Desinstala esta versión e instala la nueva.'
+const DOWNLOAD = 'https://github.com/grupodelaplaceta/placetaid2027/actions/workflows/android.yml'
 let cache = { at: 0, value: NONE, origin: null }
 
 export async function appControl() {
+  const published = await publishedControl()
+  const floor = Number(process.env.PLACETAID_V27_APP_MINIMUM ?? FLOOR) || 0
+  if (published.version_minima >= floor) return published
+  return {
+    version_minima: floor, version_ultima: Math.max(floor, published.version_ultima),
+    url: published.url || DOWNLOAD, mensaje: FLOOR_MESSAGE,
+  }
+}
+
+async function publishedControl() {
   const origin = (process.env.PLACETAID_V27_SILP_URL ?? 'https://silp-pi.vercel.app').replace(/\/+$/, '')
   if (!origin) return NONE
   if (cache.origin === origin && Date.now() - cache.at < TTL_MS) return cache.value
@@ -26,9 +41,9 @@ export async function appControl() {
 
 /** Rechaza las peticiones de una versión bloqueada, aunque su pantalla de aviso no se haya enseñado. */
 export async function blockOldApp(req, res, next) {
-  const { version_minima: minimum } = await appControl()
+  const { version_minima: minimum, mensaje } = await appControl()
   if (minimum && !(Number(req.get('x-app-version')) >= minimum)) {
-    return res.status(426).json({ error: 'UPDATE_REQUIRED', message: 'Actualiza la app para continuar.' })
+    return res.status(426).json({ error: 'UPDATE_REQUIRED', message: mensaje || 'Actualiza la app para continuar.' })
   }
   next()
 }

@@ -2,7 +2,7 @@
 name: android
 on:
   push:
-    branches: ['feat/app-placetaid']
+    branches: ['main', 'feat/app-placetaid']
   pull_request:
     paths: ['android/**', '.github/workflows/android.yml']
 permissions:

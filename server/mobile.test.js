@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs'
 import { startFakeSupabase } from './test/fake-supabase.js'
 
 const db = await startFakeSupabase()
-Object.assign(process.env, { SUPABASE_URL: db.url, SUPABASE_SERVICE_KEY: 'k', PLID27_SESSION_SECRET: 's'.repeat(40), PLID27_ENCRYPTION_KEY: 'e'.repeat(40), PLACETAID_V27_ADMIN_KEY: 'admin-clave', PLACETAID_ADMIN_KEY: '', PLACETAID_V27_FCM_SERVICE_ACCOUNT: '', PLACETAID_V27_SILP_URL: '' })
+Object.assign(process.env, { SUPABASE_URL: db.url, SUPABASE_SERVICE_KEY: 'k', PLID27_SESSION_SECRET: 's'.repeat(40), PLID27_ENCRYPTION_KEY: 'e'.repeat(40), PLACETAID_V27_ADMIN_KEY: 'admin-clave', PLACETAID_ADMIN_KEY: '', PLACETAID_V27_FCM_SERVICE_ACCOUNT: '', PLACETAID_V27_SILP_URL: '', PLACETAID_V27_APP_MINIMUM: '0' })
 const { createApp } = await import('./app.js')
 const { hashToken } = await import('./security.js')
 
@@ -125,5 +125,19 @@ test('una versión bloqueada en SILP no pasa; sin SILP no se bloquea a nadie', a
   } finally {
     globalThis.fetch = real
     process.env.PLACETAID_V27_SILP_URL = ''
+  }
+})
+
+test('las compilaciones anteriores a la roseta correcta tienen que actualizarse', async () => {
+  delete process.env.PLACETAID_V27_APP_MINIMUM
+  try {
+    const info = await call('/app/version')
+    assert.equal(info.body.version_minima, 270011)
+    assert.match(info.body.url, /^https:/)
+    assert.equal((await call('/app/me')).status, 426)
+    assert.equal((await fetch(`${base}/app/me`, { headers: { 'X-App-Version': '270010' } })).status, 426)
+    assert.equal((await fetch(`${base}/app/me`, { headers: { 'X-App-Version': '270011' } })).status, 401)
+  } finally {
+    process.env.PLACETAID_V27_APP_MINIMUM = '0'
   }
 })
