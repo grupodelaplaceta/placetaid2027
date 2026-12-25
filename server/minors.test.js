@@ -1,5 +1,6 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
+import bcrypt from 'bcryptjs'
 import { startFakeSupabase } from './test/fake-supabase.js'
 
 const db = await startFakeSupabase()
@@ -29,4 +30,18 @@ test('un menor no accede a su sesión de titular ni a su DIP', async () => {
       else assert.notEqual(response.status, 403)
     }
   }
+})
+
+test('aceptar los textos la primera vez no pierde la aplicación de destino', async () => {
+  const redirectUri = 'https://app.example/callback'
+  db.tables.solicitantes.push({ ...person(4, 8), dip: '00000004A' })
+  db.tables.plid_v27_legacy_credentials = [{ user_id: 4, password_hash: await bcrypt.hash('Junior2026', 4) }]
+  db.tables.plid_v27_integrations = [{ id: 'app-1', client_id: 'cliente-1', name: 'App', status: 'authorized', redirect_uris: [redirectUri], allowed_roles: ['miembro'], scopes: { dip: 'required' }, min_age: 0 }]
+  db.tables.plid_v27_services = [{ id: 'servicio-1', app_id: 'app-1', service_key: 'general', enabled: true, min_age: 0, allowed_roles: ['miembro'] }]
+  const post = async (path, body, headers = {}) => (await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })).json()
+  const first = await post('/public/password-authenticate', { dip: '00000004A', password: 'Junior2026', clientId: 'cliente-1', redirectUri })
+  assert.equal(first.stage, 'legal_required')
+  const done = await post('/public/accept-legal', { requestId: first.requestId, accepted: true }, { 'x-plid-poll-token': first.pollToken })
+  assert.equal(done.stage, 'complete', JSON.stringify(done))
+  assert.ok(done.redirectUrl.startsWith(`${redirectUri}?code=`))
 })
