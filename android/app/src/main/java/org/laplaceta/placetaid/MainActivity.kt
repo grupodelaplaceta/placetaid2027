@@ -37,8 +37,9 @@ class MainActivity : FragmentActivity() {
         caja = Caja(this)
         token = caja.leer("token")
         abrir(intent)
+        val muestra = Muestra.preparar(this)
         setContent { Raiz(this) }
-        if (token != null) alEntrar()
+        if (token != null && !muestra) alEntrar()
     }
 
     override fun onNewIntent(intent: Intent) {

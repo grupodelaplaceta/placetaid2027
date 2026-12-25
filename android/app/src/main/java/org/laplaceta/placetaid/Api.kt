@@ -11,6 +11,7 @@ class Fallo(val estado: Int, val codigo: String, mensaje: String) : Exception(me
 /** Llamada a PlacetaID. El token del dispositivo viaja en cabecera, nunca en la dirección. */
 suspend fun pedir(ruta: String, token: String? = null, cuerpo: JSONObject? = null, metodo: String = if (cuerpo == null) "GET" else "POST"): JSONObject =
     withContext(Dispatchers.IO) {
+        Muestra.respuesta(ruta)?.let { return@withContext it }
         val conexion = URL(BuildConfig.ORIGEN + "/api" + ruta).openConnection() as HttpURLConnection
         try {
             conexion.requestMethod = metodo

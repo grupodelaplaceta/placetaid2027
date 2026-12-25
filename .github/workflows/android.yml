@@ -10,7 +10,7 @@ permissions:
 jobs:
   compilar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Obtener el código de este commit
         env:
@@ -34,4 +34,13 @@ jobs:
           name: placetaid-pruebas
           path: repo/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
+      - name: Fotografiar las pantallas en un móvil virtual
+        working-directory: repo/android
+        run: ./capturas.sh
+      - name: Guardar las capturas
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: placetaid-capturas
+          path: repo/android/capturas
           retention-days: 30
