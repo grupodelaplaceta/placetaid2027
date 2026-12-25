@@ -52,7 +52,7 @@ demo() { "$ADB" shell am broadcast -a com.android.systemui.demo -e command "$@" 
 demo enter; demo clock -e hhmm 1000; demo battery -e level 100 -e plugged false; demo notifications -e visible false
 demo network -e wifi show -e level 4 -e mobile hide
 mkdir -p tienda
-for d in movil:1080x2400:420 tab7:1200x1920:320 tab10:1600x2560:320; do
+for d in movil:1440x3000:560 tab7:1200x1920:360 tab10:1600x2560:400; do
   IFS=: read -r tipo tam dens <<<"$d"
   "$ADB" shell wm size "$tam"; "$ADB" shell wm density "$dens"; sleep 8
   for m in vincular accesos codigos firmas votaciones familia panel; do
