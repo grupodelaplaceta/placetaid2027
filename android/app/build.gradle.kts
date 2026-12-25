@@ -9,11 +9,11 @@ fun dato(nombre: String) = "\"" + (System.getenv(nombre) ?: (findProperty(nombre
 
 android {
     namespace = "org.laplaceta.placetaid"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "org.laplaceta.id"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // Cada compilación sube el número: es el que se escribe en SILP para publicar o bloquear.
         val numero = System.getenv("PLACETAID_VERSION_CODE")?.toIntOrNull() ?: 270001
         versionCode = numero
@@ -27,7 +27,7 @@ android {
         signingConfigs.create("placeta") {
             storeFile = file(ruta)
             storePassword = System.getenv("PLACETAID_KEYSTORE_PASSWORD")
-            keyAlias = "placetaid"
+            keyAlias = "upload"
             keyPassword = System.getenv("PLACETAID_KEYSTORE_PASSWORD")
         }
         buildTypes.configureEach { signingConfig = signingConfigs.getByName("placeta") }

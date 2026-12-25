@@ -11,6 +11,8 @@ jobs:
   compilar:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      HAY_CLAVE: ${{ secrets.PLACETAID_KEYSTORE_BASE64 != '' }}
     steps:
       - name: Obtener el código de este commit
         env:
@@ -36,12 +38,21 @@ jobs:
             export PLACETAID_KEYSTORE="$RUNNER_TEMP/placetaid.keystore"
             echo "$KEYSTORE_BASE64" | base64 -d > "$PLACETAID_KEYSTORE"
           fi
-          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleDebug
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleDebug bundleRelease
       - name: Guardar el APK de pruebas
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: placetaid-pruebas
           path: repo/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      # Solo se guarda si va firmado con la clave de subida: sin ella, Google Play lo rechaza.
+      - name: Guardar el AAB para Google Play
+        if: env.HAY_CLAVE == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: placetaid-play
+          path: repo/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
       - name: Fotografiar las pantallas en un móvil virtual

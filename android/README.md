@@ -21,7 +21,7 @@ Cada decisión pide huella, cara o PIN. La pantalla no se puede capturar. Los me
 4. Firma de publicación.
 
 ## Compilar
-`./gradlew assembleDebug` (JDK 17 y Android SDK 35). Para otro servidor: `-PORIGEN=https://…`.
+`./gradlew assembleDebug` (JDK 17 y Android SDK 36). Para otro servidor: `-PORIGEN=https://…`.
 GitHub Actions lo compila en cada cambio de `android/`.
 
 ## Diseño
@@ -37,8 +37,8 @@ Para que una actualización se instale encima de la anterior hace falta una clav
 guarda fuera del repositorio:
 
 ```bash
-keytool -genkeypair -keystore placetaid.keystore -alias placetaid -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 placetaid.keystore   # secreto PLACETAID_KEYSTORE_BASE64
+keytool -genkeypair -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 upload-keystore.jks   # secreto PLACETAID_KEYSTORE_BASE64
 ```
 
 La contraseña va en el secreto `PLACETAID_KEYSTORE_PASSWORD`. Si se pierde la clave, habrá que desinstalar para actualizar.
