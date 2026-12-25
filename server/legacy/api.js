@@ -507,6 +507,8 @@ legacyApi.post('/mobil/request', deviceLimiter, async (req, res) => {
       message: `Confirma en PlacetaID Móvil que el código ${requestCode} coincide con el de la pasarela antes de aprobar.`,
       type: 'auth_request',
       objectId: data.id,
+      // Esta ruta antigua no autentica a quien la llama: sin push, para que nadie pueda hacer sonar un móvil ajeno.
+      push: false,
     })
     res.json({ ok: true, codigo: requestCode, requestId: data.id, mensaje: `Código ${requestCode} generado. Revisa tu app PlacetaID Móvil.` })
   } catch (error) { errorResponse(res, error) }
