@@ -129,3 +129,4 @@ input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea { 
   .lg-official-in { flex-wrap: nowrap; }
   .lg-official-in > span { font-size: 12px; }
 }
+.home-hero::before, .home-hero::after, .home-hero > .seal { display: none; }
