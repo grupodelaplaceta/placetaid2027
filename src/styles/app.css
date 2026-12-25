@@ -75,3 +75,57 @@ input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea { 
 .lg .lg-official .lg-link, .lg-official span { color: var(--ink); }
 .lg-official .lg-group-logo { filter: none; }
 .lg-foot-plan { padding: 0 16px 20px; color: var(--ink-3); font-size: 12px; text-align: center; }
+
+/* Pasarela: pieza aislada, pensada para insertarse desde otras aplicaciones */
+.lg-official-in { justify-content: flex-start; width: min(520px, 100%); }
+.lg-official-in > span { font-size: 13px; }
+.lg .lg-official .lg-top-actions { margin-left: auto; }
+.side-brand, .side-foot, .app-title { display: none; }
+
+/* Escritorio: la web es la app en grande (carril lateral, cabecera con título y tarjetas) */
+@media (min-width: 761px) {
+  .public-shell:has(.tabbar) .public-main { padding-left: 252px; }
+  .public-shell:has(.tabbar) .tabbar { position: fixed; z-index: 60; inset: 0 auto 0 0; display: flex; flex-direction: column; gap: 4px; width: 252px; padding: 20px 14px; overflow-y: auto; border-right: 1px solid var(--line); background: #fff; }
+  .side-brand { display: block; width: 178px; height: auto; margin: 2px 6px 22px; }
+  .tabbar > button { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-radius: 99px; color: var(--ink-2); font: 700 14px var(--display); transition: background .2s, color .2s; }
+  .tabbar > button:hover { background: var(--soft); }
+  .tabbar > button[aria-current] { background: var(--ink); color: #fff; }
+  .side-foot { display: grid; justify-items: center; gap: 12px; margin-top: auto; padding-top: 20px; color: var(--ink-3); font-size: 11px; line-height: 1.5; text-align: center; }
+  .side-foot button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border: 1.5px solid var(--line-2); border-radius: 99px; color: var(--ink); font-weight: 700; font-size: 13px; }
+  .side-foot img { width: 72px; }
+  .side-foot a { color: var(--brand); font-weight: 700; }
+
+  .public-shell:has(.tabbar) .public-topbar { justify-content: space-between; gap: 16px; padding: 18px clamp(20px, 3vw, 40px); border-bottom: 1px solid var(--line); }
+  .public-shell:has(.tabbar) :is(.public-brand-pair, .public-footer, .public-action, .admin-entry) { display: none; }
+  .public-shell:has(.tabbar) .public-topbar .public-logout { display: inline-flex; }
+  .public-shell:has(.tabbar) .registration-heading :is(h1, .public-kicker) { display: none; }
+  .public-shell:has(.tabbar) .app-title { display: grid; }
+  .app-title span { display: flex; align-items: center; gap: 8px; color: var(--brand); font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .app-title span::before { content: ''; width: 13px; height: 13px; background: var(--brand); -webkit-mask: var(--roseta); mask: var(--roseta); }
+  .app-title strong { font: 800 30px var(--display); letter-spacing: -.03em; }
+
+  /* Inicio como el panel de la app: tarjetas blancas, sin portada publicitaria */
+  .public-shell:has(.tabbar) .public-home { width: min(1040px, 100%); margin-inline: auto; padding: 24px clamp(20px, 3vw, 40px); }
+  .public-shell:has(.tabbar) .home-hero { border: 1px solid var(--line); border-radius: 24px; padding: 30px; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .home-hero::before, .home-hero::after, .home-hero > .seal { display: none; }
+  .public-shell:has(.tabbar) .home-hero h1 { color: var(--ink); font-size: clamp(26px, 2.6vw, 34px); }
+  .public-shell:has(.tabbar) .home-hero p, .public-shell:has(.tabbar) .home-sample > span { color: var(--ink-2); }
+  .public-shell:has(.tabbar) .home-kicker { color: var(--brand); font-size: 12px; }
+  .public-shell:has(.tabbar) .home-hero .ph-btn-primary { background: var(--ink); color: #fff; }
+  .public-shell:has(.tabbar) .home-hero .ph-btn-ghost { border-color: var(--line-2); color: var(--ink); }
+  .public-shell:has(.tabbar) .home-sample .dip { border: 1px solid var(--line); box-shadow: var(--shadow); transform: none; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .public-shell:has(.tabbar) .home-hero { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .home-hero { border: 1px solid var(--line); background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .home-hero h1 { color: var(--ink); }
+  .home-hero p { color: var(--ink-2); }
+  .home-kicker { color: var(--brand); }
+  .home-hero .ph-btn-primary { background: var(--ink); color: #fff; }
+  .home-hero .ph-btn-ghost { border-color: var(--line-2); color: var(--ink); }
+  .lg-official-in { flex-wrap: nowrap; }
+  .lg-official-in > span { font-size: 12px; }
+}
