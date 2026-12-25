@@ -45,13 +45,13 @@ private val destinos by lazy {
 @Composable
 fun Raiz(app: MainActivity) = TemaPlaceta {
     Box(Modifier.fillMaxSize().background(Papel)) {
-        val documento = app.documento
         when {
-            documento != null -> Legal(app, documento)
             app.token == null -> Acceso(app)
             app.verCuenta -> Cuenta(app)
             else -> Principal(app)
         }
+        // Encima y sin sustituir la pantalla: lo escrito en el acceso no se pierde al leer un documento.
+        app.documento?.let { Surface(Modifier.fillMaxSize(), color = Papel) { Legal(app, it) } }
         app.hoja?.let { Hoja(it) { app.hoja = null } }
         app.pregunta?.let { Ventana(it) { app.pregunta = null } }
         app.exito?.let { Exito(it) { app.exito = null } }
