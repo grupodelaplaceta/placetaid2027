@@ -5,7 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -29,8 +28,6 @@ val Ambar = Color(0xFF8A5300)
 val AmbarClaro = Color(0xFFFFEFD2)
 val Rojo = Color(0xFFB42318)
 val RojoClaro = Color(0xFFFDE7E4)
-
-val Fondo = Brush.linearGradient(listOf(Noche, Tinta, Color(0xFF4A1FA8)))
 
 val Sora = FontFamily(
     Font(R.font.sora_400, FontWeight.Normal), Font(R.font.sora_600, FontWeight.SemiBold),

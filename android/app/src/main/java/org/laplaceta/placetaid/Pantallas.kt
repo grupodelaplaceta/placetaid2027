@@ -192,6 +192,7 @@ private fun Cuenta(app: MainActivity) {
                 }
             }
             Entrada(1) { Documentos(app) }
+            LogoGrupo(130.dp, Modifier.fillMaxWidth().padding(top = 12.dp))
             Text(LEMA, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Morado, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.navigationBarsPadding())
         }

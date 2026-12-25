@@ -102,28 +102,36 @@ fun Vacio(icono: ImageVector, titulo: String, detalle: String) = Column(
     Text(detalle, color = Apagado, textAlign = TextAlign.Center)
 }
 
-/** Cabecera en tinta con la roseta girando despacio. */
+/** Logotipo completo de PlacetaID, sin recortar ni recolorear. */
+@Composable
+fun LogoPlacetaID(alto: Dp, modifier: Modifier = Modifier) =
+    Image(painterResource(R.drawable.logo_placetaid), "PlacetaID, identificación del Grupo de La Placeta", modifier.height(alto))
+
+/** Logotipo completo del Grupo. */
+@Composable
+fun LogoGrupo(alto: Dp, modifier: Modifier = Modifier) =
+    Image(painterResource(R.drawable.logo_grupo), "Grupo de La Placeta", modifier.height(alto))
+
+/** Cabecera blanca de color plano. */
 @Composable
 fun Cabecera(antetitulo: String, titulo: String, accion: ImageVector? = null, nombreAccion: String = "", pulsar: () -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).background(Fondo)) {
-        Roseta(190.dp, Color.White.copy(alpha = .07f), Modifier.align(Alignment.TopEnd).offset(56.dp, (-30).dp).rotate(giro(60)))
-        Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.marca_clara), "Grupo de La Placeta", Modifier.height(24.dp))
-                Spacer(Modifier.width(10.dp))
-                Text("PlacetaID", color = Color.White, style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+                LogoPlacetaID(40.dp)
                 Spacer(Modifier.weight(1f))
                 accion?.let {
-                    IconButton(pulsar, Modifier.clip(CircleShape).background(Color.White.copy(alpha = .14f))) { Icon(it, nombreAccion, tint = Color.White) }
+                    IconButton(pulsar, Modifier.clip(CircleShape).background(Palido)) { Icon(it, nombreAccion, tint = Tinta) }
                 }
             }
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Roseta(12.dp, Suave)
-                Text(antetitulo.uppercase(), color = Suave, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .08.em)
+                Roseta(12.dp, Medio)
+                Text(antetitulo.uppercase(), color = Morado, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .08.em)
             }
-            Text(titulo, color = Color.White, style = MaterialTheme.typography.headlineLarge)
+            Text(titulo, color = Tinta, style = MaterialTheme.typography.headlineLarge)
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Linea))
     }
 }
 

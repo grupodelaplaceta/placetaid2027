@@ -41,8 +41,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
-        // Cabeceras en tinta bajo la barra de estado: iconos claros arriba y oscuros abajo.
-        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
+        // Fondos claros: iconos oscuros arriba y abajo.
+        enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         // Sin capturas ni vista previa en recientes: aquí hay códigos y documentos.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         caja = Caja(this)

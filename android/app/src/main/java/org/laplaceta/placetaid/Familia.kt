@@ -75,7 +75,7 @@ fun Familia(app: MainActivity) {
 
     Entrada {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Fondo).clickable { app.hoja = GUIA_FAMILIA }.padding(16.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Tinta).clickable { app.hoja = GUIA_FAMILIA }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Sello(Iconos.Info, 48.dp, Color.White, Morado)
