@@ -11,7 +11,7 @@ android {
     namespace = "org.laplaceta.placetaid"
     compileSdk = 36
     defaultConfig {
-        applicationId = "org.laplaceta.id"
+        applicationId = "org.laplaceta.placetaid"
         minSdk = 26
         targetSdk = 36
         // Cada compilación sube el número: es el que se escribe en SILP para publicar o bloquear.

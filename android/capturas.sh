@@ -24,8 +24,8 @@ sleep 25
 "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
 mkdir -p capturas
 for m in vincular paso-dip paso-clave paso-condiciones accesos codigos firmas votaciones familia panel ventana cuenta legal bloqueada actualizar; do
-  "$ADB" shell am force-stop org.laplaceta.id
-  "$ADB" shell am start -W -n org.laplaceta.id/org.laplaceta.placetaid.MainActivity --es muestra "$m" >/dev/null
+  "$ADB" shell am force-stop org.laplaceta.placetaid
+  "$ADB" shell am start -W -n org.laplaceta.placetaid/.MainActivity --es muestra "$m" >/dev/null
   sleep 9
   "$ADB" exec-out screencap -p > "capturas/$m.png"
 done
@@ -56,8 +56,8 @@ for d in movil:1440x3000:560 tab7:1200x1920:360 tab10:1600x2560:400; do
   IFS=: read -r tipo tam dens <<<"$d"
   "$ADB" shell wm size "$tam"; "$ADB" shell wm density "$dens"; sleep 8
   for m in vincular accesos codigos firmas votaciones familia panel; do
-    "$ADB" shell am force-stop org.laplaceta.id
-    "$ADB" shell am start -W -n org.laplaceta.id/org.laplaceta.placetaid.MainActivity --es muestra "$m" >/dev/null
+    "$ADB" shell am force-stop org.laplaceta.placetaid
+    "$ADB" shell am start -W -n org.laplaceta.placetaid/.MainActivity --es muestra "$m" >/dev/null
     sleep 9
     "$ADB" exec-out screencap -p > "tienda/$tipo-$m.png"
   done
