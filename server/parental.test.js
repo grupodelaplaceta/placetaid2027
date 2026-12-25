@@ -75,3 +75,26 @@ test('al rechazar se borran los datos del menor', async () => {
   assert.deepEqual([row.status, row.name, row.birth_date], ['rejected', null, null])
   assert.equal(db.tables.solicitantes.length, 2)
 })
+
+test('al aprobar se abre la cuenta Junior en PlacetaONE y un fallo no deshace el alta', async () => {
+  const real = globalThis.fetch
+  const calls = []
+  let status = 500
+  globalThis.fetch = (url, options) => String(url).startsWith('https://pz.test')
+    ? (calls.push({ url: String(url), body: JSON.parse(options.body), key: options.headers['x-api-key'] }), Promise.resolve(new Response('{}', { status })))
+    : real(url, options)
+  Object.assign(process.env, { PLACETAONE_URL: 'https://pz.test/', PLACETAONE_API_KEY: 'clave-pz' })
+  try {
+    await call('/public/parental/requests', request)
+    const { id } = db.tables.plid_v27_parental_requests[0]
+    const approved = await call(`/admin/parental/${id}/approve`, {}, true)
+    assert.deepEqual([approved.status, approved.body.account], [201, 'failed'])
+    status = 201
+    assert.equal((await call(`/admin/parental/${id}/review`, {}, true)).body.account, 'ready')
+    assert.deepEqual(calls.at(-1), { url: 'https://pz.test/api/v1/bk/junior', key: 'clave-pz', body: { dip: approved.body.dip, tutor_dip: '11111111A', nombre: 'Laia Puig Vidal', nacimiento: request.birth_date } })
+  } finally {
+    globalThis.fetch = real
+    delete process.env.PLACETAONE_URL
+    delete process.env.PLACETAONE_API_KEY
+  }
+})

@@ -11,6 +11,23 @@ import { ageOn } from './registration.js'
 import { generateDip, isValidEmail, isValidPassword } from './password-reset.js'
 import { hashToken, isValidDip, normalizeDip, secureEquals } from './security.js'
 
+// Cuenta Junior en PlacetaONE (titular el menor, cotitular el tutor). Idempotente allí; sin configurar no hace nada.
+// Si falla no deshace el alta de la identidad: se reintenta al pulsar «revisada» en Control Parental.
+async function openJuniorAccount({ dip, tutorDip, name, birthDate }) {
+  const url = process.env.PLACETAONE_URL
+  const key = process.env.PLACETAONE_API_KEY
+  if (!url || !key) return 'not_configured'
+  try {
+    const response = await fetch(`${url.replace(/\/+$/, '')}/api/v1/bk/junior`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ dip, tutor_dip: tutorDip, nombre: name, nacimiento: birthDate }),
+    })
+    if (response.ok) return 'ready'
+    console.error('[PlacetaID API] PlacetaONE no ha abierto la cuenta Junior:', response.status)
+  } catch (error) { console.error('[PlacetaID API] PlacetaONE no responde:', error.message) }
+  return 'failed'
+}
+
 export const TUTOR_PROOF_MS = 30 * 60 * 1000
 const MAX_PENDING = 6
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'’·-]*$/u
@@ -185,7 +202,8 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
       const mail = isValidEmail(tutor.email)
         ? await sendParentalApprovedEmail({ to: tutor.email, dip: minor.dip, minorName: `${row.name} ${row.surname}` }).catch(() => ({ sent: false }))
         : { sent: false }
-      res.status(201).json({ ok: true, dip: minor.dip, emailed: mail.sent })
+      const account = await openJuniorAccount({ dip: minor.dip, tutorDip: tutor.dip, name: `${row.name} ${row.surname}`, birthDate: row.birth_date })
+      res.status(201).json({ ok: true, dip: minor.dip, emailed: mail.sent, account })
     } catch (error) {
       if (claimed) await release(req.params.id)
       handleDbError(res, error)
@@ -207,11 +225,13 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
   router.post('/admin/parental/:id/review', requireAdmin, async (req, res) => {
     try {
       const { data, error } = await supabase.from('plid_v27_parental_requests').update({ last_reviewed_at: new Date().toISOString() })
-        .eq('id', req.params.id).eq('status', 'approved').select('minor_user_id').maybeSingle()
+        .eq('id', req.params.id).eq('status', 'approved').select('minor_user_id,tutor_user_id,name,surname,birth_date').maybeSingle()
       if (error) throw error
       if (!data) return fail(res, 404, 'REQUEST_NOT_FOUND', 'No hay un alta aprobada con ese identificador.')
       await audit('parental_reviewed', data.minor_user_id, { request_id: req.params.id })
-      res.json({ ok: true })
+      const [tutor, minor] = await Promise.all([person('id', data.tutor_user_id), person('id', data.minor_user_id)])
+      const account = tutor && minor ? await openJuniorAccount({ dip: minor.dip, tutorDip: tutor.dip, name: `${data.name} ${data.surname}`, birthDate: data.birth_date }) : 'failed'
+      res.json({ ok: true, account })
     } catch (error) { handleDbError(res, error) }
   })
   return router
