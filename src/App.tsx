@@ -1722,7 +1722,7 @@ function App() {
       return <div className="lg lg-choose">
         <header className="lg-official">
           <div className="lg-official-in">
-            <img className="lg-group-logo" src="/grupo-placeta-blanco.png" alt="Grupo de La Placeta" />
+            <img className="lg-group-logo" src="/grupo-placeta.png" alt="Grupo de La Placeta" />
             <span>Sistema oficial de identificación</span>
             <div className="lg-top-actions"><button type="button" className="lg-link" onClick={() => setView('elections')}><Vote size={14} />Votaciones</button>{adminLink}</div>
           </div>
@@ -1752,6 +1752,7 @@ function App() {
           </section>
         </main>
         {statusLine}
+        <p className="lg-foot-plan">Sujeto al plan 2027. Más info en <a href="https://laplaceta.org" target="_blank" rel="noreferrer">laplaceta.org</a></p>
       </div>
     }
 
@@ -1887,7 +1888,7 @@ function App() {
         {view === 'home' && <div className="public-home">
           <section className="home-hero">
                         <div className="home-copy">
-              <span className="home-kicker">Grupo de La Placeta</span>
+              <span className="home-kicker">Seas como seas, todos somos La Placeta</span>
               <h1>Tu identidad, en un solo sitio.</h1>
               <p>Entra en los servicios de La Placeta, decide qué datos compartes y vota en las convocatorias oficiales.</p>
               <div className="home-actions">
@@ -2092,7 +2093,7 @@ function App() {
             return <button key={id} type="button" aria-current={active ? 'page' : undefined} onClick={() => { if (section) { setWalletSection(section); setView('myPermissions') } else setView(id as View) }}><Icon size={21} /><span>{label}</span></button>
           })}
         </nav>}
-        {isPublicView && view === 'gateway' ? null : isPublicView ? <footer className="public-footer"><span>PlacetaID v27.0 <i>·</i> Plan 2027 · Ámbito 25</span><span>Identidad digital segura</span></footer> : <footer className="app-footer"><span><span className="footer-mark"><Fingerprint size={13} /></span>PlacetaID v27.0 <span className="footer-dot">·</span> Gobierno de identidad</span><span>Panel de Administración <span className="footer-dot">·</span> Vista previa</span></footer>}
+        {isPublicView && view === 'gateway' ? null : isPublicView ? <footer className="public-footer"><img src="/grupo-placeta.png" alt="Grupo de La Placeta" /><strong>Seas como seas, todos somos La Placeta.</strong><span>Sujeto al plan 2027. Más info en <a href="https://laplaceta.org" target="_blank" rel="noreferrer">laplaceta.org</a></span><span>PlacetaID v27.0 · Plan 2027 · Ámbito 25</span></footer> : <footer className="app-footer"><span><span className="footer-mark"><Fingerprint size={13} /></span>PlacetaID v27.0 <span className="footer-dot">·</span> Gobierno de identidad</span><span>Panel de Administración <span className="footer-dot">·</span> Vista previa</span></footer>}
       </main>
 
       {personalEditTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !personalDataSaving) setPersonalEditTarget(null) }}>
