@@ -1826,7 +1826,7 @@ api.post('/public/presentations/verify', presentationLimiter, async (req, res) =
 
 api.use(createPhotoRoutes({ requireAdmin, requireUserSession, handleDbError, fail }))
 api.use(createElectionRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
-api.use(createParentalRoutes({ requireAdmin, handleDbError, fail, calculateAge, userStatus }))
+api.use(createParentalRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
 api.use(legacyApi)
 
 export { calculateAge, mapIntegration, mapService, requireAdmin }

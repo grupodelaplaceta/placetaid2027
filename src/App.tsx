@@ -446,7 +446,7 @@ function App() {
   const [gatewayConsentFields, setGatewayConsentFields] = useState<ProtectedField[]>([])
   const [gatewayIntegrations, setGatewayIntegrations] = useState<Integration[]>([])
   const [gatewayBusy, setGatewayBusy] = useState(false)
-  const [walletSection, setWalletSection] = useState<WalletSection>('dip')
+  const [walletSection, setWalletSection] = useState<WalletSection>(window.location.hash === '#familia' ? 'family' : 'dip')
   const [loginTheme, setLoginTheme] = useState<LoginTheme>('choose')
   const [loginReveal, setLoginReveal] = useState<{ x: number; y: number } | null>(null)
   const [gatewayExpiresAt, setGatewayExpiresAt] = useState(0)

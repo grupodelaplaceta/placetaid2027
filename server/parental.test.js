@@ -10,6 +10,7 @@ const encrypt = (text) => publicEncrypt({ key: publicKey, padding: constants.RSA
 Object.assign(process.env, { SUPABASE_URL: db.url, SUPABASE_SERVICE_KEY: 'k', PLID27_SESSION_SECRET: 's'.repeat(40), PLID27_ENCRYPTION_KEY: 'e'.repeat(40), PLACETAID_V27_ADMIN_KEY: 'admin-clave', PLACETAID_ADMIN_KEY: '', PLACETAID_V27_PARENTAL_APPS: 'junior', RESEND_API_KEY: '', PLACETAID_V27_DOCUMENT_PRIVATE_KEY: privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'), PLACETAID_V27_DOCUMENT_PEPPER: 'p'.repeat(64) })
 const { createApp } = await import('./app.js')
 const { hashToken, signSession } = await import('./security.js')
+const { familyOrder } = await import('./parental.js')
 let server, base
 before(async () => {
   server = createApp().listen(0, '127.0.0.1')
@@ -48,53 +49,51 @@ test('solo una aplicación permitida, con un tutor adulto que acaba de entrar, p
   assert.equal(db.tables.plid_v27_parental_requests?.length || 0, 0)
 })
 
-test('Administración aprueba, PlacetaID asigna el DIP y el menor entra con la contraseña elegida', async () => {
-  assert.equal((await call('/public/parental/requests', request)).status, 201)
+test('el alta es inmediata: PlacetaID asigna el DIP y el menor entra con la contraseña elegida', async () => {
+  const created = await call('/public/parental/requests', request)
+  assert.equal(created.status, 201, JSON.stringify(created.body))
+  assert.deepEqual([created.body.status, created.body.account], ['approved', 'not_configured'])
+  assert.match(created.body.dip, /^\d{8}V$/)
   assert.equal((await call('/public/parental/requests', request)).status, 409)
-  const { id } = db.tables.plid_v27_parental_requests[0]
-  assert.equal((await call(`/admin/parental/${id}/approve`, {})).status, 401)
-  const approved = await call(`/admin/parental/${id}/approve`, {}, true)
-  assert.equal(approved.status, 201, JSON.stringify(approved.body))
-  assert.match(approved.body.dip, /^\d{8}V$/)
   const minor = db.tables.solicitantes.at(-1)
   assert.deepEqual([minor.nombre_real, minor.edad, minor.estado], ['Laia Puig Vidal', 8, 'activo'])
-  assert.equal((await call(`/admin/parental/${id}/approve`, {}, true)).status, 409)
-  assert.equal(db.tables.plid_v27_parental_requests[0].password_hash, null)
   assert.ok(await bcrypt.compare('Patito2026', db.tables.plid_v27_legacy_credentials[0].password_hash))
-  const login = await call('/public/password-authenticate', { dip: approved.body.dip, password: 'Patito2026', clientId: 'junior' })
-  assert.notEqual(login.body.error, 'INVALID_CREDENTIALS')
-  const mine = await call('/public/parental/requests/list', request)
-  assert.equal(mine.body.requests[0].dip, approved.body.dip)
+  const listed = await call('/public/parental/requests/list', { client_id: 'junior', client_secret: 'secreto', tutor_dip: '11111111A' })
+  assert.deepEqual([listed.body.requests[0].status, listed.body.requests[0].dip], ['approved', created.body.dip])
+  const { id } = db.tables.plid_v27_parental_requests[0]
+  assert.equal((await fetch(`${base}/admin/parental/${id}/approve`, { method: 'POST' })).status, 404)
   assert.equal((await call(`/admin/parental/${id}/review`, {}, true)).status, 200)
 })
 
-test('al rechazar se borran los datos del menor', async () => {
-  await call('/public/parental/requests', request)
-  const row = db.tables.plid_v27_parental_requests[0]
-  assert.equal((await call(`/admin/parental/${row.id}/reject`, {}, true)).status, 200)
-  assert.deepEqual([row.status, row.name, row.birth_date], ['rejected', null, null])
-  assert.equal(db.tables.solicitantes.length, 2)
-})
-
-test('al aprobar se abre la cuenta Junior en PlacetaONE y un fallo no deshace el alta', async () => {
+test('abre la cuenta Junior en PlacetaONE; si falla, el alta se mantiene y se reintenta al revisar', async () => {
   const real = globalThis.fetch
   const calls = []
   let status = 500
   globalThis.fetch = (url, options) => String(url).startsWith('https://pz.test')
-    ? (calls.push({ url: String(url), body: JSON.parse(options.body), key: options.headers['x-api-key'] }), Promise.resolve(new Response('{}', { status })))
+    ? (calls.push({ url: String(url), body: JSON.parse(options.body), key: options.headers['x-api-key'] }), Promise.resolve(new Response('{"resultado":[]}', { status })))
     : real(url, options)
   Object.assign(process.env, { PLACETAONE_URL: 'https://pz.test/', PLACETAONE_API_KEY: 'clave-pz' })
   try {
-    await call('/public/parental/requests', request)
-    const { id } = db.tables.plid_v27_parental_requests[0]
-    const approved = await call(`/admin/parental/${id}/approve`, {}, true)
-    assert.deepEqual([approved.status, approved.body.account], [201, 'failed'])
+    const created = await call('/public/parental/requests', request)
+    assert.deepEqual([created.status, created.body.account], [201, 'failed'])
     status = 201
+    const { id } = db.tables.plid_v27_parental_requests[0]
     assert.equal((await call(`/admin/parental/${id}/review`, {}, true)).body.account, 'ready')
-    assert.deepEqual(calls.at(-1), { url: 'https://pz.test/api/v1/bk/junior', key: 'clave-pz', body: { dip: approved.body.dip, tutor_dip: '11111111A', nombre: 'Laia Puig Vidal', nacimiento: request.birth_date } })
+    assert.deepEqual(calls.at(-1), { url: 'https://pz.test/api/v1/bk/junior', key: 'clave-pz', body: { dip: created.body.dip, tutor_dip: '11111111A', nombre: 'Laia Puig Vidal', nacimiento: request.birth_date } })
   } finally {
     globalThis.fetch = real
     delete process.env.PLACETAONE_URL
     delete process.env.PLACETAONE_API_KEY
   }
+})
+
+test('las órdenes de la sección Familia se validan', () => {
+  assert.equal(familyOrder({ accion: 'panel' }), null)
+  assert.equal(familyOrder({ accion: 'control', iban: 'PZ-0002-0001', bloqueada: true, limiteDia: -1 }), null)
+  assert.deepEqual(familyOrder({ accion: 'modo', iban: 'PZ-0002-0001', aprobar: false, tutor_dip: 'X' }), { accion: 'modo', iban: 'PZ-0002-0001', aprobar: false })
+})
+
+test('Familia exige sesión del titular', async () => {
+  assert.equal((await call('/public/family')).status, 401)
+  assert.equal((await call('/public/family', { accion: 'cuota', iban: 'PZ-0002-0001' })).status, 401)
 })

@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AppWindow, ArrowRight, Check, ChevronRight, Copy, Fingerprint, KeyRound, LockKeyhole, LogOut, Monitor, ShieldCheck, Smartphone, UserRound, Vote } from 'lucide-react'
+import { AppWindow, ArrowRight, Check, ChevronRight, Copy, Fingerprint, KeyRound, LockKeyhole, LogOut, Monitor, ShieldCheck, Smartphone, UserRound, Users, Vote } from 'lucide-react'
 import { DipCard } from './DipCard'
+import { Family } from '../parental/Family'
 import { request, type Election } from '../votes/types'
 
-export type WalletSection = 'dip' | 'data' | 'consents' | 'apps' | 'security'
+export type WalletSection = 'dip' | 'data' | 'consents' | 'apps' | 'security' | 'family'
 export type Holder = {
   name: string; surname: string; dip: string; placeid: string; birthDate: string; age: number | null
   email: string; phone: string; role: string; status: string; verified: boolean; lastAccess: string
@@ -45,10 +46,13 @@ export function Wallet({ holder, apps, section, onSection, onConsent, onVote, on
     ['Fecha de nacimiento', holder.birthDate ? prettyDate(holder.birthDate, false) : ''], ['Correo electrónico', holder.email], ['Teléfono', holder.phone], ['Tipo de usuario', holder.role],
   ]
 
+  const adult = holder.age !== null && holder.age >= 18
+
   return <div className="wallet">
     <header className="w-head"><span className="w-avatar" aria-hidden="true">{holder.name.slice(0, 1)}{holder.surname.slice(0, 1)}</span><div><small>Tu PlacetaID</small><h1>Hola, {holder.name || 'titular'}</h1></div></header>
     <nav className="w-menu" aria-label="Mi PlacetaID">
       {MENU.map(([id, label, Icon]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => onSection(id)}><Icon size={19} /><span>{label}</span></button>)}
+      {adult && <button type="button" aria-current={section === 'family' ? 'page' : undefined} onClick={() => onSection('family')}><Users size={19} /><span>Familia</span></button>}
       <button type="button" onClick={onVote}><Vote size={19} /><span>Votar</span></button>
     </nav>
 
@@ -61,6 +65,7 @@ export function Wallet({ holder, apps, section, onSection, onConsent, onVote, on
           {pending.length > 0 && <button type="button" className="w-alert" onClick={onVote}><Vote size={22} /><span><strong>{pending.length === 1 ? 'Tienes una votación abierta' : `Tienes ${pending.length} votaciones abiertas`}</strong><small>{pending[0].title}</small></span><ArrowRight size={18} /></button>}
           <div className="w-actions">
             {([
+              ...(adult ? [['family', 'Familia', 'Menores a tu cargo', Users, () => onSection('family')] as const] : []),
               ['data', 'Mis datos', 'Consulta y copia', UserRound, () => onSection('data')],
               ['consents', 'Autorizaciones', granted === 1 ? '1 dato compartido' : `${granted} datos compartidos`, ShieldCheck, () => onSection('consents')],
               ['apps', 'Aplicaciones', apps.filter((app) => app.allowed).length === 1 ? '1 disponible' : `${apps.filter((app) => app.allowed).length} disponibles`, AppWindow, () => onSection('apps')],
@@ -70,6 +75,8 @@ export function Wallet({ holder, apps, section, onSection, onConsent, onVote, on
           </div>
         </div>
       </div>}
+
+      {section === 'family' && adult && <Family />}
 
       {section === 'data' && <section className="w-panel"><h2>Mis datos</h2><p>Si algún dato es incorrecto, pide a Administración que lo corrija.</p>
         <ul>{data.map(([label, value]) => <li className="w-row" key={label}><span className="w-text"><small>{label}</small><strong>{value || 'No registrado'}</strong></span>{value && <button type="button" className="icon-button" aria-label={`Copiar ${label}`} onClick={() => onCopy(label, value)}><Copy size={16} /></button>}</li>)}</ul>

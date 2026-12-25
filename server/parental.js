@@ -1,5 +1,5 @@
-// Control Parental: el tutor (18+) pide el alta de un menor de 16 desde una aplicación autorizada,
-// Administración la aprueba y PlacetaID asigna el DIP. El tutor fija la contraseña al pedirla: llega cifrada
+// Control Parental: el tutor (18+) da de alta a un menor de 16 desde una aplicación autorizada y PlacetaID
+// asigna el DIP al momento. El control de la cuenta lo lleva el tutor aquí, en PlacetaID (sección Familia). El tutor fija la contraseña al pedirla: llega cifrada
 // con la clave pública de PlacetaID, así que la aplicación intermediaria no puede leerla. Sin DNI hasta los 16.
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
@@ -28,14 +28,43 @@ async function openJuniorAccount({ dip, tutorDip, name, birthDate }) {
   return 'failed'
 }
 
+// Órdenes del tutor sobre las cuentas Junior. PlacetaONE comprueba otra vez que ese DIP es el tutor principal.
+async function tutorOrder(tutorDip, order) {
+  const url = process.env.PLACETAONE_URL
+  const key = process.env.PLACETAONE_API_KEY
+  if (!url || !key) return null
+  const response = await fetch(`${url.replace(/\/+$/, '')}/api/v1/bk/junior/tutor`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key }, signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ ...order, tutor_dip: tutorDip }),
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw Object.assign(new Error('PZ'), { pz: response.status === 422 ? String(body.error || '').slice(0, 200) : 'PlacetaONE no responde ahora.' })
+  return body.resultado ?? true
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const IBAN = /^PZ-\d{4}-\d{4}$/
+const limit = (value) => value === null || value === undefined || value === '' ? null : Number(value)
+export function familyOrder(body = {}) {
+  if (body.accion === 'control' && IBAN.test(body.iban) && typeof body.bloqueada === 'boolean') {
+    const limits = [limit(body.limiteOperacion), limit(body.limiteDia), limit(body.limiteMes)]
+    if (limits.some((value) => value !== null && !(Number.isFinite(value) && value >= 0 && value <= 100000))) return null
+    return { accion: 'control', iban: body.iban, bloqueada: body.bloqueada, limiteOperacion: limits[0], limiteDia: limits[1], limiteMes: limits[2] }
+  }
+  if (body.accion === 'amigo' && UUID.test(body.id) && typeof body.aprobar === 'boolean') return { accion: 'amigo', id: body.id, aprobar: body.aprobar }
+  if (body.accion === 'modo' && IBAN.test(body.iban) && typeof body.aprobar === 'boolean') return { accion: 'modo', iban: body.iban, aprobar: body.aprobar }
+  if (body.accion === 'cuota' && IBAN.test(body.iban)) return { accion: 'cuota', iban: body.iban }
+  return null
+}
+
 export const TUTOR_PROOF_MS = 30 * 60 * 1000
-const MAX_PENDING = 6
+const MAX_MINORS = 6
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'’·-]*$/u
 const clean = (value) => String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ')
 // Aplicaciones (client_id) que pueden pedir altas. Vacío: nadie.
 const allowedApps = () => String(process.env.PLACETAID_V27_PARENTAL_APPS || '').split(',').map((item) => item.trim()).filter(Boolean)
 
-export function createParentalRoutes({ requireAdmin, handleDbError, fail, calculateAge, userStatus }) {
+export function createParentalRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }) {
   const router = Router()
   // Llegan desde los servidores de las aplicaciones: solo cuentan los fallos.
   const limiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 60, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false })
@@ -101,16 +130,27 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
       if (error) throw error
       const same = (row) => row.status !== 'rejected' && row.birth_date === body.birth_date && String(row.name).toLowerCase() === name.toLowerCase() && String(row.surname).toLowerCase() === surname.toLowerCase()
       if (mine.some(same)) return fail(res, 409, 'ALREADY_REQUESTED', 'Esta vinculación ya se había pedido.')
-      if (mine.filter((row) => row.status === 'pending').length >= MAX_PENDING) return fail(res, 429, 'TOO_MANY_REQUESTS', 'Hay demasiadas solicitudes pendientes.')
+      if (mine.filter((row) => row.status !== 'rejected').length >= MAX_MINORS) return fail(res, 429, 'TOO_MANY_REQUESTS', 'Ya has llegado al máximo de menores a tu cargo.')
 
+      const hash = await bcrypt.hash(password, 12)
       const stored = await supabase.from('plid_v27_parental_requests').insert({
-        app_id: who.app.id, tutor_user_id: who.tutor.id, name, surname, birth_date: body.birth_date, password_hash: await bcrypt.hash(password, 12),
-        terms_version: terms, privacy_version: privacy, status: 'pending',
-      })
+        app_id: who.app.id, tutor_user_id: who.tutor.id, name, surname, birth_date: body.birth_date, password_hash: null,
+        terms_version: terms, privacy_version: privacy, status: 'approving',
+      }).select('id').single()
       if (stored.error?.code === '23505') return fail(res, 409, 'ALREADY_REQUESTED', 'Esta vinculación ya se había pedido.')
       if (stored.error) throw stored.error
       await audit('parental_requested', who.tutor.id, { app_id: who.app.id, terms_version: terms, privacy_version: privacy })
-      res.status(201).json({ ok: true, status: 'pending' })
+      let minor
+      try {
+        minor = await activate({ id: stored.data.id, name, surname, birth_date: body.birth_date }, hash)
+      } catch (error) {
+        await supabase.from('plid_v27_parental_requests').delete().eq('id', stored.data.id)
+        throw error
+      }
+      await audit('parental_approved', minor.id, { tutor_user_id: who.tutor.id, request_id: stored.data.id })
+      if (isValidEmail(who.tutor.email)) await sendParentalApprovedEmail({ to: who.tutor.email, dip: minor.dip, minorName: `${name} ${surname}` }).catch(() => {})
+      const account = await openJuniorAccount({ dip: minor.dip, tutorDip: who.tutor.dip, name: `${name} ${surname}`, birthDate: body.birth_date })
+      res.status(201).json({ ok: true, status: 'approved', dip: minor.dip, account })
     } catch (error) { handleDbError(res, error) }
   })
 
@@ -149,13 +189,6 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
     } catch (error) { handleDbError(res, error) }
   })
 
-  async function claim(id, status) {
-    const { data, error } = await supabase.from('plid_v27_parental_requests').update({ status }).eq('id', id).eq('status', 'pending').select('*').maybeSingle()
-    if (error) throw error
-    return data
-  }
-  const release = (id) => supabase.from('plid_v27_parental_requests').update({ status: 'pending' }).eq('id', id)
-
   async function createMinor(row) {
     const fullName = `${row.name} ${row.surname}`
     const initial = row.surname.split(' ').at(-1).normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 1) || 'X'
@@ -172,53 +205,54 @@ export function createParentalRoutes({ requireAdmin, handleDbError, fail, calcul
     throw new Error('DIP_NOT_AVAILABLE')
   }
 
-  router.post('/admin/parental/:id/approve', requireAdmin, async (req, res) => {
-    res.set('Cache-Control', 'no-store')
-    let claimed = false
+  // Crea la identidad del menor con la contraseña que puso el tutor y cierra la solicitud.
+  async function activate(row, passwordHash) {
+    const minor = await createMinor(row)
     try {
-      const row = await claim(req.params.id, 'approving')
-      if (!row) return fail(res, 409, 'REQUEST_ALREADY_PROCESSED', 'La solicitud ya se había resuelto.')
-      claimed = true
-      const tutor = await person('id', row.tutor_user_id)
-      if (!await activeAdult(tutor) || ageOn(row.birth_date) === null || ageOn(row.birth_date) >= 16) {
-        await release(row.id)
-        return fail(res, 409, 'REQUEST_NOT_VALID', 'El tutor ya no está activo o el menor ya tiene 16 años. Rechaza la solicitud.')
-      }
-      const minor = await createMinor(row)
-      const credential = await supabase.from('plid_v27_legacy_credentials').upsert({ user_id: minor.id, password_hash: row.password_hash, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-      if (credential.error) {
-        await supabase.from('solicitantes').delete().eq('id', minor.id)
-        throw credential.error
-      }
+      const credential = await supabase.from('plid_v27_legacy_credentials').upsert({ user_id: minor.id, password_hash: passwordHash, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      if (credential.error) throw credential.error
       const done = await supabase.from('plid_v27_parental_requests')
-        .update({ status: 'approved', password_hash: null, minor_user_id: minor.id, decided_at: new Date().toISOString(), last_reviewed_at: new Date().toISOString() }).eq('id', row.id)
-      if (done.error) {
-        await supabase.from('solicitantes').delete().eq('id', minor.id)
-        throw done.error
-      }
-      claimed = false
-      await audit('parental_approved', minor.id, { tutor_user_id: tutor.id, request_id: row.id })
-
-      const mail = isValidEmail(tutor.email)
-        ? await sendParentalApprovedEmail({ to: tutor.email, dip: minor.dip, minorName: `${row.name} ${row.surname}` }).catch(() => ({ sent: false }))
-        : { sent: false }
-      const account = await openJuniorAccount({ dip: minor.dip, tutorDip: tutor.dip, name: `${row.name} ${row.surname}`, birthDate: row.birth_date })
-      res.status(201).json({ ok: true, dip: minor.dip, emailed: mail.sent, account })
+        .update({ status: 'approved', minor_user_id: minor.id, decided_at: new Date().toISOString() }).eq('id', row.id)
+      if (done.error) throw done.error
     } catch (error) {
-      if (claimed) await release(req.params.id)
+      await supabase.from('solicitantes').delete().eq('id', minor.id)
+      throw error
+    }
+    return minor
+  }
+
+  // Sección Familia del titular adulto.
+  const family = async (req, res, order) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      const tutor = await person('id', req.userId)
+      if (!await activeAdult(tutor)) return fail(res, 403, 'TUTOR_NOT_VALID', 'Solo las personas adultas tienen menores a su cargo.')
+      if (order) {
+        const done = await tutorOrder(tutor.dip, order)
+        if (done === null) return fail(res, 503, 'JUNIOR_ACCOUNTS_DISABLED', 'Las cuentas Junior todavía no están abiertas.')
+        if (order.accion === 'cuota' && done.renewed === false) return fail(res, 409, 'FEE_NOT_PAID', 'No se ha podido pagar la cuota: revisa el saldo.')
+        await audit('parental_order', tutor.id, { action: order.accion })
+        return res.json({ ok: true })
+      }
+      const { data, error } = await supabase.from('plid_v27_parental_requests').select('name,surname,minor_user_id').eq('tutor_user_id', tutor.id).eq('status', 'approved')
+      if (error) throw error
+      const minors = []
+      for (const row of data) {
+        const minor = row.minor_user_id ? await person('id', row.minor_user_id) : null
+        if (minor) minors.push({ name: `${row.name} ${row.surname}`, dip: minor.dip })
+      }
+      // Sin PlacetaONE se siguen viendo los menores y sus DIP.
+      const accounts = await tutorOrder(tutor.dip, { accion: 'panel' }).catch(() => null)
+      res.json({ minors, accounts: Array.isArray(accounts) ? accounts : null })
+    } catch (error) {
+      if (error.pz) return fail(res, 409, 'JUNIOR_ACCOUNT_REJECTED', error.pz)
       handleDbError(res, error)
     }
-  })
-
-  router.post('/admin/parental/:id/reject', requireAdmin, async (req, res) => {
-    try {
-      const row = await claim(req.params.id, 'rejected')
-      if (!row) return fail(res, 409, 'REQUEST_ALREADY_PROCESSED', 'La solicitud ya se había resuelto.')
-      const { error } = await supabase.from('plid_v27_parental_requests').update({ name: null, surname: null, birth_date: null, password_hash: null, decided_at: new Date().toISOString() }).eq('id', row.id)
-      if (error) throw error
-      await audit('parental_rejected', row.tutor_user_id, { request_id: row.id })
-      res.json({ ok: true })
-    } catch (error) { handleDbError(res, error) }
+  }
+  router.get('/public/family', requireUserSession, (req, res) => family(req, res))
+  router.post('/public/family', limiter, requireUserSession, (req, res) => {
+    const order = familyOrder(req.body)
+    return order ? family(req, res, order) : fail(res, 400, 'INVALID_ORDER', 'Revisa los datos.')
   })
 
   // Supervisión mensual de las altas tuteladas.
