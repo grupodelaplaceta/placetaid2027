@@ -3,6 +3,8 @@
 Todo sale por la cola (`server/correo/`) y Gmail API. Tope propio de 1.000 al día (200 la primera semana, 500 la segunda),
 tramos 700 / 900 / 1.000 y resumen diario a SILP. P0 sale en el acto (un código de 10 minutos no puede esperar al lote).
 
+Mientras Google no esté configurado, el aviso de cuenta Junior y el de contraseña siguen por Resend si tenía variables.
+
 ## Puesta en marcha
 1. Aplicar `supabase/migrations/20261227_placetaid_v27_correo.sql` en PlacetaID y `0010_auditoria_correo.sql` en SILP.
 2. Crear el usuario `id@laplaceta.org`. Activar SPF, DKIM y DMARC en el dominio.

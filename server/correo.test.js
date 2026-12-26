@@ -73,6 +73,16 @@ test('la cola respeta el tramo, ordena por prioridad y para si Google agota el c
   assert.equal(db.tables.correo_bloqueos.length, 1)
 })
 
+test('el comprobante de identidad entrega la fecha de nacimiento oficial', async () => {
+  const { createIdentityProof } = await import('./security.js')
+  db.tables.plid_v27_integrations = [{ id: 'app', status: 'authorized' }]
+  db.tables.solicitantes = [{ id: 'u1', dip: '48151623A', estado: 'activo', lista_negra: 0, fecha_nacimiento: '1999-05-04' }]
+  const { proof } = createIdentityProof({ userId: 'u1', appId: 'app' })
+  assert.deepEqual((await post('/public/identity-proof/verify', { proof })).body, { ok: true, dip: '48151623A', birthDate: '1999-05-04' })
+  db.tables.solicitantes[0].fecha_nacimiento = null
+  assert.equal('birthDate' in (await post('/public/identity-proof/verify', { proof })).body, false)
+})
+
 test('el proceso programado exige su secreto', async () => {
   assert.equal((await post('/correo/procesar', {})).status, 401)
   assert.equal((await post('/correo/procesar', {}, { Authorization: 'Bearer reloj' })).status, 200)

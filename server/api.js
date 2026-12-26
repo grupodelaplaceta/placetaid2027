@@ -1527,7 +1527,9 @@ api.post('/public/identity-proof/verify', exchangeLimiter, async (req, res) => {
     if (appError) throw appError
     if (controlsError) throw controlsError
     if (app?.status !== 'authorized' || !user || Number(user.lista_negra) === 1 || !['activo', 'active', ''].includes(String(user.estado || '').toLowerCase()) || (controls?.status || 'active') !== 'active') return invalid()
-    res.json({ ok: true, dip: normalizeDip(user.dip) })
+    // La fecha de PlacetaID es la oficial para los servicios del Grupo (AAAA-MM-DD). Sin ella no se envía el campo.
+    const birthDate = String(user.fecha_nacimiento || '').slice(0, 10)
+    res.json({ ok: true, dip: normalizeDip(user.dip), ...(/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? { birthDate } : {}) })
   } catch (error) { handleDbError(res, error) }
 })
 
