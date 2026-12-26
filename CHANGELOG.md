@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-26 · Menores: confirma la persona adulta
+
+- Un menor dado de alta por Control Parental que entra en un aparato nuevo necesita que lo confirme su persona tutora: aprobando en su PlacetaID o escribiendo el código de su Autentificador. Después ese aparato queda de confianza un año, o hasta que cambie la contraseña. No requiere cambios en la base ni una app de PlacetaID nueva.
+- Las aplicaciones pueden pedir directamente una entrada con `account=junior` o `account=id`, sin la pantalla para elegir.
+
 ## Sin publicar
 
 - Familia: el tutor aprueba o rechaza las compras de Placeta Junior que superan el límite del menor.

@@ -1,3 +1,4 @@
+import { decideByTutor, pendingForTutor } from '../junior-login.js'
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
@@ -140,7 +141,18 @@ export async function listPendingAuthRequests(userId, dip) {
   if (serviceError) throw serviceError
   const appNames = new Map((apps || []).map((app) => [app.id, app.name]))
   const serviceNames = new Map((services || []).map((service) => [service.id, service.name]))
+  const juniors = await pendingForTutor(userId)
   return [
+    ...juniors.map((request) => ({
+      _id: request.id,
+      identidad: dip,
+      codigo: request.code,
+      servicio: `${request.name} quiere entrar en Placeta Junior`,
+      servicioUrl: 'Aparato nuevo. Aprueba solo si tiene ese código en pantalla.',
+      plataforma: 'junior',
+      creadoEn: request.createdAt,
+      estado: 'pending',
+    })),
     ...(legacyRequests || []).map((request) => ({
       _id: request.id,
       identidad: dip,
@@ -547,6 +559,11 @@ legacyApi.post('/mobil/authorize', async (req, res) => {
       .eq('id', requestId)
       .maybeSingle()
     if (v27Error) throw v27Error
+    if (v27Request && v27Request.user_id !== bound.user.id) {
+      // Acceso de un menor a su cargo
+      if (await decideByTutor(bound.user.id, requestId, status === 'authorized', 'device')) return res.json({ ok: true, estado: status })
+      return res.status(404).json({ error: 'Solicitud no encontrada' })
+    }
     if (!v27Request || v27Request.user_id !== bound.user.id || v27Request.method !== bound.device.method) return res.status(404).json({ error: 'Solicitud no encontrada' })
     if (v27Request.status !== 'pending' || Date.parse(v27Request.expires_at) <= Date.now()) return res.status(410).json({ error: 'La solicitud ha expirado o ya fue procesada' })
     const { data: updated, error: updateError } = await supabase.from('plid_v27_auth_requests')

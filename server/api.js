@@ -20,6 +20,7 @@ import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
 import { createRegistrationRoutes } from './registration.js'
 import { createParentalRoutes } from './parental.js'
+import { createTrustToken, decideByTutor, isTrusted, notifyTutors, tutorsOf } from './junior-login.js'
 
 export const api = Router()
 
@@ -1232,8 +1233,13 @@ api.post('/public/password-authenticate', passwordLimiter, async (req, res) => {
       if (credentialUpsertError) throw credentialUpsertError
     }
 
+    // Menor tutelado en un aparato nuevo: la contraseña deja la solicitud pendiente de la persona tutora.
+    const tutors = isMinor(await getUserById(user.id)) ? await tutorsOf(user.id) : []
+    const needsTutor = tutors.length > 0 && !await isTrusted(user.id, req.body?.trustToken)
+
     let request = null
     if (req.body?.requestId) {
+      if (needsTutor) return fail(res, 403, 'TUTOR_CONFIRMATION_REQUIRED', 'Vuelve a entrar desde la aplicación: tiene que confirmarlo tu persona adulta.')
       const { data: existing, error: requestError } = await supabase.from('plid_v27_auth_requests')
         .select('*')
         .eq('id', String(req.body.requestId))
@@ -1281,10 +1287,10 @@ api.post('/public/password-authenticate', passwordLimiter, async (req, res) => {
         app_id: app?.id ?? null,
         service_id: service?.id ?? null,
         method: 'password',
-        status: 'authorized',
+        status: needsTutor ? 'pending' : 'authorized',
         state: String(req.body?.state || '') || null,
         redirect_uri: app ? req.body.redirectUri : null,
-        completed_at: new Date().toISOString(),
+        completed_at: needsTutor ? null : new Date().toISOString(),
         expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
       }).select('*').single()
       if (requestError) throw requestError
@@ -1296,9 +1302,13 @@ api.post('/public/password-authenticate', passwordLimiter, async (req, res) => {
       target_user_id: user.id,
       app_id: request.app_id,
       event_type: 'identity_authenticated',
-      details: { method: 'password', temporary: true },
+      details: { method: 'password', temporary: true, tutor_pending: request.status === 'pending' },
     })
     if (auditError) throw auditError
+    if (request.status === 'pending') {
+      await notifyTutors(tutors, request.id)
+      return res.json({ stage: 'tutor_confirm', requestId: request.id, pollToken: createPollToken(request.id), confirmationCode: request.request_code, expiresAt: request.expires_at })
+    }
     res.json(await completeAuthorizedRequest(request, res))
   } catch (error) { handleDbError(res, error) }
 })
@@ -1346,6 +1356,31 @@ api.get('/public/authorize/preview', previewLimiter, async (req, res) => {
       },
       disclosure: describeDisclosure(app.scopes),
     })
+  } catch (error) { handleDbError(res, error) }
+})
+
+// La persona tutora está al lado: escribe su código de 6 cifras en el aparato del menor.
+api.post('/public/tutor-code', totpLimiter, async (req, res) => {
+  const requestId = String(req.body?.requestId || '')
+  const code = String(req.body?.code || '')
+  if (!requestId || !/^\d{6}$/.test(code)) return fail(res, 400, 'TOTP_REQUIRED', 'Escribe las seis cifras del Autentificador de tu persona adulta.')
+  if (!requirePollToken(req, res, requestId)) return
+  try {
+    const { data: request, error } = await supabase.from('plid_v27_auth_requests').select('*').eq('id', requestId).maybeSingle()
+    if (error) throw error
+    if (!request || request.method !== 'password' || request.status !== 'pending' || Date.parse(request.expires_at) <= Date.now()) return fail(res, 410, 'REQUEST_EXPIRED', 'La solicitud ha caducado. Empieza de nuevo.')
+    // Los intentos se cuentan en la cuenta del menor: pedir otra solicitud no los reinicia.
+    if (await tooManyFailures(request.user_id, 'totp_failed')) return fail(res, 429, 'TOO_MANY_ATTEMPTS', 'Demasiados intentos. Espera 15 minutos.')
+    for (const tutorId of await tutorsOf(request.user_id)) {
+      if (isMinor(await getUserById(tutorId))) continue
+      const { data: secret, error: secretError } = await supabase.from('plid_v27_authenticators').select('secret_encrypted,enabled').eq('user_id', tutorId).maybeSingle()
+      if (secretError) throw secretError
+      if (!secret?.enabled || !verifyTotp(decryptSecret(secret.secret_encrypted), code)) continue
+      if (!await decideByTutor(tutorId, request.id, true, 'authenticator')) break
+      return res.json({ stage: 'approved' })
+    }
+    await recordEvent(request.user_id, 'totp_failed')
+    return fail(res, 401, 'INVALID_TOTP', 'El código no es válido.')
   } catch (error) { handleDbError(res, error) }
 })
 
@@ -1545,7 +1580,9 @@ api.get('/public/auth-requests/:id', async (req, res) => {
     if (!request || Date.parse(request.expires_at) <= Date.now()) return fail(res, 410, 'REQUEST_EXPIRED', 'La solicitud de acceso ha caducado.')
     if (request.status === 'expired') return fail(res, 410, 'REQUEST_EXPIRED', 'La solicitud de acceso ya se ha utilizado o ha caducado.')
     if (request.status !== 'authorized') return res.json({ stage: request.status === 'denied' ? 'denied' : 'waiting', method: request.method })
-    res.json(await completeAuthorizedRequest(request, res))
+    const trustToken = request.method === 'password' && isMinor(await getUserById(request.user_id)) ? await createTrustToken(request.user_id) : undefined
+    const result = await completeAuthorizedRequest(request, res)
+    res.json({ ...result, ...(trustToken ? { trustToken } : {}) })
   } catch (error) { handleDbError(res, error) }
 })
 

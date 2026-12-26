@@ -58,7 +58,7 @@ type ProtectedField = 'dip' | 'email' | 'phone' | 'photo' | 'identityVerified'
 type ScopeValue = boolean | 'required'
 type UserStatus = 'active' | 'pending' | 'restricted' | 'suspended' | 'closed'
 type ConsentStatus = 'pending' | 'granted' | 'denied' | 'revoked'
-type GatewayStage = 'entry' | 'password' | 'detected' | 'legal' | 'consent' | 'authenticated'
+type GatewayStage = 'entry' | 'password' | 'detected' | 'tutor' | 'legal' | 'consent' | 'authenticated'
 type LegalDocument = 'terms' | 'privacy'
 type GatewayMethod = 'mobile' | 'authenticator' | 'desktop' | 'password'
 type LoginTheme = 'choose' | 'id' | 'junior'
@@ -84,9 +84,19 @@ type GatewayResponse = {
   redirectUrl?: string
   reason?: string
   message?: string
+  trustToken?: string
   app?: { name?: string }
   service?: { name?: string }
   disclosure?: { base?: string[]; optional?: ProtectedField[]; unavailable?: ProtectedField[]; destination?: string | null }
+}
+
+// Aparatos en los que la persona tutora ya confirmó a cada menor (tablets compartidas entre hermanos).
+const TRUST_KEY = 'plid27-junior-aparato'
+function trustedDevice(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(TRUST_KEY) || '{}') as Record<string, string> } catch { return {} }
+}
+function rememberDevice(dip: string, token: string) {
+  try { localStorage.setItem(TRUST_KEY, JSON.stringify({ ...trustedDevice(), [dip]: token })) } catch { /* sin almacenamiento se volverá a pedir */ }
 }
 
 const LEGAL_VERSION = 'v27-2026-10'
@@ -238,7 +248,10 @@ function resolveGatewayRequest() {
   const legacyCallback = params.get('from') || ''
   const redirectUri = params.get('redirect_uri') || params.get('redirectUri') || legacyCallback
   const requestedService = params.get('service') || params.get('service_key') || ''
+  // La aplicación dice qué entrada quiere: así no se enseña la pantalla para elegir.
+  const account = params.get('account')
   return {
+    account: clientId && (account === 'junior' || account === 'id') ? account as 'junior' | 'id' : null,
     bound: Boolean(clientId),
     valid: Boolean(clientId && redirectUri),
     redirectUri,
@@ -449,7 +462,7 @@ function App() {
   const [gatewayIntegrations, setGatewayIntegrations] = useState<Integration[]>([])
   const [gatewayBusy, setGatewayBusy] = useState(false)
   const [walletSection, setWalletSection] = useState<WalletSection>(window.location.hash === '#familia' ? 'family' : 'dip')
-  const [loginTheme, setLoginTheme] = useState<LoginTheme>('choose')
+  const [loginTheme, setLoginTheme] = useState<LoginTheme>(initialGatewayRequest.account ?? 'choose')
   const [loginReveal, setLoginReveal] = useState<{ x: number; y: number } | null>(null)
   const [gatewayExpiresAt, setGatewayExpiresAt] = useState(0)
   const [gatewayNow, setGatewayNow] = useState(() => Date.now())
@@ -941,6 +954,16 @@ function App() {
     // Un acceso con contraseña puede crear la solicitud en este mismo paso.
     if (payload.requestId) setGatewayRequestId(payload.requestId)
     if (payload.pollToken) gatewayPollToken.current = payload.pollToken
+    if (payload.trustToken) rememberDevice(gatewayDip.replace(/[\s-]/g, '').toUpperCase(), payload.trustToken)
+    if (payload.stage === 'tutor_confirm') {
+      setGatewayConfirmationCode(payload.confirmationCode || '')
+      setGatewayExpiresAt(payload.expiresAt ? Date.parse(payload.expiresAt) : Date.now() + 295_000)
+      setGatewayNow(Date.now())
+      setGatewayOtp('')
+      setGatewayError('')
+      setGatewayStage('tutor')
+      return
+    }
     if (payload.stage === 'legal_required') {
       setGatewayStage('legal')
       setGatewayError('')
@@ -1113,6 +1136,7 @@ function App() {
         body: JSON.stringify({
           dip,
           password: gatewayPassword,
+          trustToken: trustedDevice()[dip],
           ...(initialGatewayRequest.bound ? {
             clientId: params.get('client_id') || params.get('clientId'),
             redirectUri: initialGatewayRequest.redirectUri,
@@ -1181,6 +1205,55 @@ function App() {
     const timer = window.setInterval(() => setGatewayNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [gatewayStage, gatewayExpiresAt, gatewayMethod])
+
+  // Mientras se espera a la persona adulta se consulta si ya ha confirmado (con su móvil o con su código).
+  useEffect(() => {
+    if (gatewayStage !== 'tutor' || !gatewayRequestId) return
+    let active = true
+    let timer = 0
+    const check = async () => {
+      try {
+        const response = await fetch(`/api/public/auth-requests/${encodeURIComponent(gatewayRequestId)}`, { headers: pollHeaders() })
+        const payload: GatewayResponse = await response.json()
+        if (!active) return
+        if (!response.ok) { setGatewayError(payload.message || 'La solicitud ha caducado. Vuelve a empezar.'); return }
+        if (payload.stage !== 'waiting') { await processGatewayResponse(payload); return }
+      } catch { /* se vuelve a intentar */ }
+      if (active) timer = window.setTimeout(check, 2500)
+    }
+    timer = window.setTimeout(check, 2500)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [gatewayStage, gatewayRequestId])
+
+  async function submitTutorCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!/^\d{6}$/.test(gatewayOtp)) return
+    setGatewayBusy(true)
+    setGatewayError('')
+    try {
+      const response = await fetch('/api/public/tutor-code', { method: 'POST', headers: { 'Content-Type': 'application/json', ...pollHeaders() }, body: JSON.stringify({ requestId: gatewayRequestId, code: gatewayOtp }) })
+      const payload: GatewayResponse = await response.json()
+      if (!response.ok) setGatewayError(payload.message || 'El código no es válido.')
+      setGatewayOtp('')
+    } catch {
+      setGatewayError('No se ha podido comprobar el código.')
+    } finally {
+      setGatewayBusy(false)
+    }
+  }
+
+  function renderTutorStep() {
+    return <form className="lg-form" onSubmit={submitTutorCode} noValidate>
+      <h2 className="lg-h2">Llama a tu persona adulta</h2>
+      <p className="lg-lead">Es la primera vez en este aparato. En su PlacetaID verá este código y pulsará Aprobar.</p>
+      <strong className="lg-code" aria-label={`Código ${gatewayConfirmationCode.split('').join(' ')}`}>{gatewayConfirmationCode.replace(/(.{4})/, '$1 ')}</strong>
+      <label className="lg-label" htmlFor="lg-tutor-code">O que escriba aquí las 6 cifras de su Autentificador</label>
+      <input id="lg-tutor-code" className="lg-input lg-input-dip" inputMode="numeric" autoComplete="off" maxLength={6} value={gatewayOtp} onChange={(event) => { setGatewayOtp(event.target.value.replace(/\D/g, '').slice(0, 6)); setGatewayError('') }} />
+      {renderLoginError()}
+      <button className="lg-btn" type="submit" disabled={gatewayBusy || gatewayOtp.length !== 6}>{gatewayBusy ? 'Comprobando…' : 'Confirmar'}<ArrowRight size={16} /></button>
+      <button type="button" className="lg-link lg-link-block" onClick={resetGatewayFlow}>Volver a empezar</button>
+    </form>
+  }
 
   async function submitGatewayPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -1694,6 +1767,7 @@ function App() {
   }
 
   function renderJuniorStage() {
+    if (gatewayStage === 'tutor') return renderTutorStep()
     if (gatewayStage === 'legal') return renderLegalStep()
     if (gatewayStage === 'consent') return renderConsentStep()
     if (gatewayStage === 'authenticated') return renderDoneStep()
@@ -1758,7 +1832,7 @@ function App() {
     const junior = loginTheme === 'junior'
     const revealStyle = loginReveal ? { '--ox': `${loginReveal.x}px`, '--oy': `${loginReveal.y}px` } as CSSProperties : undefined
     const top = <header className="lg-top">
-      {!loginAuthed ? <button type="button" className="lg-back" onClick={backToChooser}><ArrowLeft size={16} />Cambiar de cuenta</button> : <span />}
+      {!loginAuthed && !initialGatewayRequest.account ? <button type="button" className="lg-back" onClick={backToChooser}><ArrowLeft size={16} />Cambiar de cuenta</button> : <span />}
       <div className="lg-top-actions">{loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => setView('myPermissions')}>Mis permisos</button>}{loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{adminLink}</div>
     </header>
     const stageIndex = gatewayStage === 'entry' ? 0 : gatewayStage === 'detected' || gatewayStage === 'password' ? 1 : gatewayStage === 'legal' || gatewayStage === 'consent' ? 2 : 3
@@ -1771,7 +1845,7 @@ function App() {
         <header className="lg-jr-bar">
           <div>
             <img src="/placeta-junior-logo.png" alt="Placeta Junior" />
-            {!loginAuthed && <button type="button" className="lg-jr-back" onClick={backToChooser}><ArrowLeft size={18} />Cambiar de cuenta</button>}
+            {!loginAuthed && !initialGatewayRequest.account && <button type="button" className="lg-jr-back" onClick={backToChooser}><ArrowLeft size={18} />Cambiar de cuenta</button>}
           </div>
         </header>
         <div className="lg-junior-stage">
