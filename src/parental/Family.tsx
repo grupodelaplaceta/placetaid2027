@@ -6,6 +6,7 @@ type Account = {
   iban: string; nombre: string; saldo: number; bloqueada: boolean; aprobarAmigos: boolean
   limiteOperacion: number | null; limiteDia: number | null; limiteMes: number | null
   membresia: { estado: string; cuota: number } | null; amigos: Friend[]
+  compras?: { id: string; titulo: string; precio: number }[]
 }
 type Data = { minors: { name: string; dip: string }[]; accounts: Account[] | null }
 
@@ -66,6 +67,11 @@ function AccountCard({ account, busy, order }: { account: Account; busy: boolean
     {account.membresia && account.membresia.estado !== 'active' && <button type="button" className="button-primary" disabled={busy} onClick={() => void order({ accion: 'cuota', iban: account.iban }, 'Cuota al día.')}>
       {account.membresia.cuota > 0 ? `Pagar cuota (${account.membresia.cuota} Pz de su cuenta)` : 'Activar cuenta'}
     </button>}
+    {account.compras?.length ? <ul>{account.compras.map((buy) => <li className="w-row" key={buy.id}>
+      <span className="w-text"><strong>{buy.titulo}</strong><small>Quiere comprarla por {buy.precio} Pz</small></span>
+      <button type="button" className="button-primary" disabled={busy} onClick={() => void order({ accion: 'compra', id: buy.id, aprobar: true }, 'Compra aprobada y pagada.')}>Aprobar</button>
+      <button type="button" className="button-danger" disabled={busy} onClick={() => void order({ accion: 'compra', id: buy.id, aprobar: false }, 'Compra rechazada.')}>Rechazar</button>
+    </li>)}</ul> : null}
     <ul>{account.amigos.filter((friend) => friend.estado !== 'rechazado').map((friend) => <li className="w-row" key={friend.id}>
       <span className="w-text"><strong>{friend.alias}</strong><small>{friend.estado === 'pendiente' ? `Pide ser su amigo: ${friend.nombre}` : friend.nombre}</small></span>
       {friend.estado === 'pendiente' && <button type="button" className="button-primary" disabled={busy} onClick={() => void order({ accion: 'amigo', id: friend.id, aprobar: true }, 'Amigo aprobado.')}>Aprobar</button>}

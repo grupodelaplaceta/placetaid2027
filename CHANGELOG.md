@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Familia: el tutor aprueba o rechaza las compras de Placeta Junior que superan el límite del menor.
 - App móvil: actualizaciones y versiones bloqueadas desde SILP (Innovación > Control de aplicaciones).
 - App Android PlacetaID (`android/`): accesos, códigos, firmas, votaciones y Familia, con avisos push. Requiere la migración `20261226_placetaid_v27_app.sql`.
 - API `/api/app/*`: el token del dispositivo lo genera el servidor.

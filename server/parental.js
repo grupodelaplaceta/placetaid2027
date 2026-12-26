@@ -52,6 +52,7 @@ export function familyOrder(body = {}) {
     return { accion: 'control', iban: body.iban, bloqueada: body.bloqueada, limiteOperacion: limits[0], limiteDia: limits[1], limiteMes: limits[2] }
   }
   if (body.accion === 'amigo' && UUID.test(body.id) && typeof body.aprobar === 'boolean') return { accion: 'amigo', id: body.id, aprobar: body.aprobar }
+  if (body.accion === 'compra' && UUID.test(body.id) && typeof body.aprobar === 'boolean') return { accion: 'compra', id: body.id, aprobar: body.aprobar }
   if (body.accion === 'modo' && IBAN.test(body.iban) && typeof body.aprobar === 'boolean') return { accion: 'modo', iban: body.iban, aprobar: body.aprobar }
   if (body.accion === 'cuota' && IBAN.test(body.iban)) return { accion: 'cuota', iban: body.iban }
   return null
