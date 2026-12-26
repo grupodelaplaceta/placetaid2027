@@ -6,9 +6,14 @@ export function createPasswordResetExpiry(now = Date.now()) {
   return new Date(now + PASSWORD_RESET_LINK_TTL_MS).toISOString()
 }
 
-export function generateDip(finalInitial, random = crypto.randomInt) {
-  const normalizedInitial = String(finalInitial || '').trim().slice(0, 1).toUpperCase()
-  if (!/^[A-Z]$/.test(normalizedInitial)) throw new Error('INVALID_FINAL_NAME_INITIAL')
+// La letra del DIP es la inicial del nombre (no del apellido).
+export function nameInitial(name) {
+  return String(name || '').normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase() || 'X'
+}
+
+export function generateDip(initial, random = crypto.randomInt) {
+  const normalizedInitial = String(initial || '').trim().slice(0, 1).toUpperCase()
+  if (!/^[A-Z]$/.test(normalizedInitial)) throw new Error('INVALID_NAME_INITIAL')
   const digits = Array.from({ length: 8 }, () => String(random(0, 10))).join('')
   return `${digits}${normalizedInitial}`
 }

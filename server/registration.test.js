@@ -29,7 +29,7 @@ async function post(path, body, origin = 'https://www.laplaceta.org') {
 test('el alta crea una identidad activa que puede entrar con su DIP', async () => {
   const result = await post('/public/register', valid)
   assert.equal(result.status, 201)
-  assert.match(result.body.dip, /^\d{8}A$/)
+  assert.match(result.body.dip, /^\d{8}L$/)
   assert.equal(result.cors, 'https://www.laplaceta.org')
   const [user] = db.tables.solicitantes
   assert.deepEqual([user.estado, user.rol, user.email], ['activo', 'visitante', null])
