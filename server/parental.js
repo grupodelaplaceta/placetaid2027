@@ -8,7 +8,7 @@ import { supabase } from './supabase.js'
 import { sendParentalApprovedEmail } from './email.js'
 import { decryptText, documentKeys } from './identity-document.js'
 import { ageOn } from './registration.js'
-import { generateDip, isValidEmail, isValidPassword } from './password-reset.js'
+import { generateDip, nameInitial, isValidEmail, isValidPassword } from './password-reset.js'
 import { hashToken, isValidDip, normalizeDip, secureEquals } from './security.js'
 
 // Cuenta Junior en PlacetaONE (titular el menor, cotitular el tutor). Idempotente allí; sin configurar no hace nada.
@@ -192,7 +192,7 @@ export function createParentalRoutes({ requireAdmin, requireUserSession, handleD
 
   async function createMinor(row) {
     const fullName = `${row.name} ${row.surname}`
-    const initial = row.surname.split(' ').at(-1).normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 1) || 'X'
+    const initial = nameInitial(row.name)
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const dip = generateDip(initial)
       if (await person('dip', dip)) continue

@@ -5,12 +5,13 @@ import {
   buildPasswordResetUrl,
   createPasswordResetExpiry,
   generateDip,
+  nameInitial,
   isValidPassword,
   makePasswordResetToken,
   PASSWORD_RESET_LINK_TTL_MS,
 } from './password-reset.js'
 
-test('generateDip creates eight digits ending with the final-name initial', () => {
+test('generateDip creates eight digits ending with the given initial', () => {
   const dip = generateDip('G', () => 7)
   assert.equal(dip, '77777777G')
 })
@@ -38,4 +39,9 @@ test('isValidPassword enforces a secure password shape', () => {
   assert.equal(isValidPassword('short'), false)
   assert.equal(isValidPassword('allletters'), false)
   assert.equal(isValidPassword('Abcdef!'), false)
+})
+
+test('the DIP letter is the first letter of the given name', () => {
+  assert.equal(nameInitial('Enzo'), 'E')
+  assert.equal(nameInitial(' Álvaro José'), 'A')
 })

@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-26 · La letra del DIP
+
+- Los DIP nuevos terminan en la inicial del nombre, no del apellido. Los ya asignados no cambian.
+
 ## 2026-12-26 · Menores: confirma la persona adulta
 
 - Un menor dado de alta por Control Parental que entra en un aparato nuevo necesita que lo confirme su persona tutora: aprobando en su PlacetaID o escribiendo el código de su Autentificador. Después ese aparato queda de confianza un año, o hasta que cambie la contraseña. No requiere cambios en la base ni una app de PlacetaID nueva.

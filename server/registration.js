@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs'
 import { supabase } from './supabase.js'
 import { altaConCorreo, comprobarCodigo, gastarCodigo, normalizarCorreo, pedirCodigo } from './correo/codigos.js'
 import { isValidEmail } from './password-reset.js'
-import { generateDip, isValidPassword } from './password-reset.js'
+import { generateDip, nameInitial, isValidPassword } from './password-reset.js'
 import { decryptDocument, documentKeys } from './identity-document.js'
 
 export const MIN_REGISTRATION_AGE = 16
@@ -103,8 +103,7 @@ export function createRegistrationRoutes() {
     const email = altaConCorreo() ? normalizarCorreo(body.email) : null
     if (email !== null && !isValidEmail(email)) return fail(res, 400, 'INVALID_EMAIL', 'Revisa el correo.')
 
-    // El DIP termina con la inicial del último apellido.
-    const initial = surname.split(' ').at(-1).normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 1) || 'X'
+    const initial = nameInitial(name)
     try {
       const { data: known, error: documentError } = await supabase.from('plid_v27_identity_documents').select('user_id').eq('document_hash', documentHash).maybeSingle()
       if (documentError) throw documentError

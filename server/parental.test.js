@@ -53,7 +53,7 @@ test('el alta es inmediata: PlacetaID asigna el DIP y el menor entra con la cont
   const created = await call('/public/parental/requests', request)
   assert.equal(created.status, 201, JSON.stringify(created.body))
   assert.deepEqual([created.body.status, created.body.account], ['approved', 'not_configured'])
-  assert.match(created.body.dip, /^\d{8}V$/)
+  assert.match(created.body.dip, /^\d{8}L$/)
   assert.equal((await call('/public/parental/requests', request)).status, 409)
   const minor = db.tables.solicitantes.at(-1)
   assert.deepEqual([minor.nombre_real, minor.edad, minor.estado], ['Laia Puig Vidal', 8, 'activo'])
