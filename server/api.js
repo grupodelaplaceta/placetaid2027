@@ -20,7 +20,7 @@ import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
 import { createRegistrationRoutes } from './registration.js'
 import { createParentalRoutes } from './parental.js'
-import { createTrustToken, decideByTutor, isTrusted, notifyTutors, tutorsOf } from './junior-login.js'
+import { createJuniorLoginRoutes, createTrustToken, decideByTutor, isTrusted, notifyTutors, tutorsOf } from './junior-login.js'
 
 export const api = Router()
 
@@ -1875,6 +1875,7 @@ api.post('/public/presentations/verify', presentationLimiter, async (req, res) =
 api.use(createPhotoRoutes({ requireAdmin, requireUserSession, handleDbError, fail }))
 api.use(createElectionRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
 api.use(createParentalRoutes({ requireAdmin, requireUserSession, handleDbError, fail, calculateAge, userStatus }))
+api.use(createJuniorLoginRoutes({ fail, handleDbError, calculateAge, userStatus, recordEvent, tooManyFailures }))
 api.use(createMobileRoutes({ requireAdmin, handleDbError, fail, calculateAge, userStatus, listPendingAuthRequests, updateSignature }))
 api.use(legacyApi)
 

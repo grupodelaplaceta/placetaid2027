@@ -250,3 +250,34 @@ test('menor tutelado: la persona tutora lo aprueba desde su móvil vinculado', a
   assert.equal(decided.status, 200)
   assert.equal(db.tables.plid_v27_auth_requests[0].status, 'authorized')
 })
+
+test('Placeta Junior abre la sesión del menor desde su pantalla, con la confirmación del adulto', async () => {
+  const { publicEncrypt, generateKeyPairSync, constants } = await import('node:crypto')
+  const { totpNow } = await import('./test/totp.js')
+  const pair = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  Object.assign(process.env, { PLACETAID_V27_DOCUMENT_PRIVATE_KEY: pair.privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'), PLACETAID_V27_DOCUMENT_PEPPER: 'p'.repeat(40), PLACETAID_V27_PARENTAL_APPS: 'plid27_test' })
+  const encrypted = (text) => publicEncrypt({ key: pair.publicKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(text)).toString('base64')
+  const secret = 'JBSWY3DPEHPK3PXP'
+  db.tables.solicitantes.push({ id: 2, dip: '87654321X', nombre_real: 'Pau Ríos', fecha_nacimiento: '2018-05-01', rol: 'visitante', estado: 'activo', lista_negra: 0 })
+  db.tables.plid_v27_legacy_credentials.push({ user_id: 2, password_hash: await bcrypt.hash(PASSWORD, 4) })
+  db.tables.plid_v27_parental_requests = [{ tutor_user_id: 1, minor_user_id: 2, name: 'Pau', status: 'approved' }]
+  db.tables.plid_v27_authenticators = [{ user_id: 1, enabled: true, secret_encrypted: encryptSecret(secret) }]
+  const client = { client_id: 'plid27_test', client_secret: 'secreto' }
+  const post = (path, body) => call(`/public/junior/${path}`, { method: 'POST', body: { ...client, ...body } })
+  const enter = (extra = {}) => post('login', { dip: '87654321X', encrypted_password: encrypted(PASSWORD), ...extra })
+
+  assert.equal((await enter({ client_secret: 'otro' })).status, 401)
+  assert.equal((await enter({ encrypted_password: encrypted('Mala12345') })).status, 401)
+  assert.equal((await post('login', { dip: DIP, encrypted_password: encrypted(PASSWORD) })).status, 403, 'un adulto no entra por aquí')
+  const first = (await enter()).body
+  assert.equal(first.stage, 'tutor_confirm')
+  const ticket = { requestId: first.requestId, pollToken: first.pollToken }
+  assert.equal((await post('status', ticket)).body.stage, 'waiting')
+  assert.equal((await post('tutor-code', { ...ticket, code: totpNow(secret) })).body.stage, 'approved')
+  const done = (await post('status', ticket)).body
+  assert.deepEqual([done.stage, done.dip, done.name], ['complete', '87654321X', 'Pau'])
+  assert.equal((await post('status', ticket)).status, 410, 'un solo uso')
+  assert.equal((await enter({ trustToken: done.trustToken })).body.stage, 'complete')
+  process.env.PLACETAID_V27_PARENTAL_APPS = ''
+  assert.equal((await enter()).status, 403)
+})
