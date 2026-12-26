@@ -89,6 +89,8 @@ test('abre la cuenta Junior en PlacetaONE; si falla, el alta se mantiene y se re
 
 test('las órdenes de la sección Familia se validan', () => {
   assert.equal(familyOrder({ accion: 'panel' }), null)
+  assert.equal(familyOrder({ accion: 'compra', id: 'x', aprobar: true }), null)
+  assert.deepEqual(familyOrder({ accion: 'compra', id: '123e4567-e89b-12d3-a456-426614174000', aprobar: false }), { accion: 'compra', id: '123e4567-e89b-12d3-a456-426614174000', aprobar: false })
   assert.equal(familyOrder({ accion: 'control', iban: 'PZ-0002-0001', bloqueada: true, limiteDia: -1 }), null)
   assert.deepEqual(familyOrder({ accion: 'modo', iban: 'PZ-0002-0001', aprobar: false, tutor_dip: 'X' }), { accion: 'modo', iban: 'PZ-0002-0001', aprobar: false })
 })

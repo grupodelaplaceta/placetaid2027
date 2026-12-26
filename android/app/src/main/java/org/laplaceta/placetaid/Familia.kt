@@ -154,6 +154,22 @@ fun Familia(app: MainActivity) {
                 }
             }
         }
+        val compras = c.lista("compras")
+        if (compras.isNotEmpty()) Entrada(3) {
+            Tarjeta {
+                Text("Compras por aprobar", style = MaterialTheme.typography.titleMedium)
+                compras.forEach { k ->
+                    Text("${k.optString("titulo")} · ${k.opt("precio")} Pz", fontWeight = FontWeight.Bold)
+                    fun decidir(si: Boolean) = ordenar(if (si) "Aprobar la compra" else "Rechazar la compra", cuerpo("accion" to "compra", "id" to k.getString("id"), "aprobar" to si))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Boton("Rechazar", Modifier.weight(1f), estilo = Estilo.CONTORNO) { decidir(false) }
+                        Boton("Aprobar", Modifier.weight(1f), Iconos.Check) {
+                            app.pregunta = Pregunta(Iconos.Check, "¿Aprobar la compra?", "Se cobran ${k.opt("precio")} Pz del saldo de $nombre.", "Aprobar") { decidir(true) }
+                        }
+                    }
+                }
+            }
+        }
         val amigos = c.lista("amigos").filter { it.optString("estado") != "rechazado" }
         Entrada(3) {
             Tarjeta {
