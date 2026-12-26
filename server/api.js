@@ -19,11 +19,13 @@ import { pushToUser } from './push.js'
 import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
 import { createRegistrationRoutes } from './registration.js'
+import { createMailRoutes } from './correo/rutas.js'
 import { createParentalRoutes } from './parental.js'
 
 export const api = Router()
 
 api.use(createRegistrationRoutes())
+api.use(createMailRoutes())
 
 // Funciones añadidas: si falta su migración dejan de funcionar ellas, nunca el acceso.
 const optionalTables = [
