@@ -11,8 +11,6 @@ jobs:
   compilar:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      HAY_CLAVE: ${{ secrets.PLACETAID_KEYSTORE_BASE64 != '' }}
     steps:
       - name: Obtener el código de este commit
         env:
@@ -46,9 +44,8 @@ jobs:
           path: repo/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-      # Solo se guarda si va firmado con la clave de subida: sin ella, Google Play lo rechaza.
+      # Sin los secretos de la clave sale sin firmar: hay que firmarlo con jarsigner antes de subirlo a Google Play.
       - name: Guardar el AAB para Google Play
-        if: env.HAY_CLAVE == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: placetaid-play
