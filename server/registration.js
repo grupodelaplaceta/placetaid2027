@@ -1,8 +1,11 @@
-// Alta pública: crea una identidad activa con DIP y contraseña, sin verificación por correo.
+// Alta pública: crea una identidad activa con DIP y contraseña. Con PLACETAID_V27_REGISTRATION_EMAIL=true
+// exige además confirmar el correo con un código.
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
 import { supabase } from './supabase.js'
+import { altaConCorreo, comprobarCodigo, gastarCodigo, normalizarCorreo, pedirCodigo } from './correo/codigos.js'
+import { isValidEmail } from './password-reset.js'
 import { generateDip, isValidPassword } from './password-reset.js'
 import { decryptDocument, documentKeys } from './identity-document.js'
 
@@ -48,7 +51,29 @@ export function createRegistrationRoutes() {
     res.set('Cache-Control', 'no-store')
     const keys = documentKeys()
     if (!keys) return fail(res, 503, 'REGISTRATION_DISABLED', 'El alta está cerrada temporalmente.')
-    res.json({ publicKey: keys.publicKey })
+    res.json({ publicKey: keys.publicKey, emailRequired: altaConCorreo() })
+  })
+
+  router.options('/public/register/email-code', cors)
+  const codeLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
+    handler: (req, res) => fail(res, 429, 'REGISTRATION_RATE_LIMITED', 'Demasiados intentos. Prueba de nuevo más tarde.'),
+  })
+  router.post('/public/register/email-code', cors, codeLimiter, async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (!altaConCorreo() || process.env.PLACETAID_V27_REGISTRATION_ENABLED === 'false') return fail(res, 403, 'REGISTRATION_DISABLED', 'El alta está cerrada temporalmente.')
+    if (req.body?.website) return fail(res, 400, 'REGISTRATION_REJECTED', 'No se pudo completar el alta.')
+    const email = normalizarCorreo(req.body?.email)
+    if (!isValidEmail(email) || email.length > 254) return fail(res, 400, 'INVALID_EMAIL', 'Revisa el correo.')
+    try {
+      const problem = await pedirCodigo(email)
+      if (problem === 'EMAIL_UNAVAILABLE') return fail(res, 503, problem, 'Ahora no se pueden enviar correos.')
+      if (problem) return fail(res, 429, problem, 'Espera un poco antes de pedir otro código.')
+      res.status(202).json({ ok: true })
+    } catch (error) {
+      console.error('[PlacetaID API] Código de alta:', error.message)
+      fail(res, 500, 'REGISTRATION_FAILED', 'No se pudo enviar el código.')
+    }
   })
 
   router.post('/public/register', cors, limiter, async (req, res) => {
@@ -75,12 +100,16 @@ export function createRegistrationRoutes() {
     const documentHash = keys.hash(document)
     const duplicated = () => fail(res, 409, 'DOCUMENT_ALREADY_REGISTERED', 'Ya existe una cuenta con ese DNI o NIE.')
 
+    const email = altaConCorreo() ? normalizarCorreo(body.email) : null
+    if (email !== null && !isValidEmail(email)) return fail(res, 400, 'INVALID_EMAIL', 'Revisa el correo.')
+
     // El DIP termina con la inicial del último apellido.
     const initial = surname.split(' ').at(-1).normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 1) || 'X'
     try {
       const { data: known, error: documentError } = await supabase.from('plid_v27_identity_documents').select('user_id').eq('document_hash', documentHash).maybeSingle()
       if (documentError) throw documentError
       if (known) return duplicated()
+      if (email && !(await comprobarCodigo(email, body.emailCode))) return fail(res, 400, 'INVALID_EMAIL_CODE', 'El código no es correcto o ha caducado.')
       const passwordHash = await bcrypt.hash(password, 12)
       let user = null
       for (let attempt = 0; attempt < 5 && !user; attempt += 1) {
@@ -89,7 +118,7 @@ export function createRegistrationRoutes() {
         if (lookupError) throw lookupError
         if (taken) continue
         const { data, error } = await supabase.from('solicitantes').insert({
-          dip, alias: `PLID-${dip}`, placeid: `PLID-${dip}`, nombre_real: fullName, email: null,
+          dip, alias: `PLID-${dip}`, placeid: `PLID-${dip}`, nombre_real: fullName, email,
           fecha_nacimiento: birthDate, edad: age, rol: process.env.PLACETAID_V27_REGISTRATION_ROLE === 'miembro' ? 'miembro' : 'visitante',
           estado: 'activo', lista_negra: 0,
         }).select('id,dip').single()
@@ -114,6 +143,7 @@ export function createRegistrationRoutes() {
       }
       const { error: auditError } = await supabase.from('plid_v27_audit').insert({ target_user_id: user.id, event_type: 'identity_self_registered', details: { origin: req.get('origin') || null } })
       if (auditError) console.error('[PlacetaID API] Alta creada sin auditoría:', auditError.message)
+      if (email) await gastarCodigo(email)
       res.status(201).json({ ok: true, dip: user.dip })
     } catch (error) {
       console.error('[PlacetaID API] Alta fallida:', error.code || '', error.message)

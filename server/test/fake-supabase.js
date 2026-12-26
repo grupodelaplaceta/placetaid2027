@@ -16,6 +16,8 @@ function matches(row, params) {
     if (operator === 'eq') return String(row[column]) === value
     if (operator === 'is') return value === 'null' ? row[column] == null : String(row[column]) === value
     if (operator === 'gt') return String(row[column]) > value
+    if (operator === 'gte') return row[column] != null && String(row[column]) >= value
+    if (operator === 'lt') return row[column] != null && String(row[column]) < value
     if (operator === 'in') return value.slice(1, -1).split(',').map((item) => item.replaceAll('"', '')).includes(String(row[column]))
     throw new Error(`Filtro no soportado: ${filter}`)
   })
@@ -61,6 +63,11 @@ export async function startFakeSupabase() {
       result = rows.filter((row) => matches(row, url.searchParams))
       if (req.method === 'PATCH') result.forEach((row) => Object.assign(row, body))
       if (req.method === 'DELETE') result.forEach((row) => rows.splice(rows.indexOf(row), 1))
+    }
+    const order = url.searchParams.get('order')
+    if (order && req.method === 'GET') {
+      const columns = order.split(',').map((item) => item.split('.')[0])
+      result = [...result].sort((a, b) => columns.reduce((found, c) => found || (a[c] > b[c]) - (a[c] < b[c]), 0))
     }
     const offset = Number(url.searchParams.get('offset')) || 0
     const limit = Number(url.searchParams.get('limit'))
