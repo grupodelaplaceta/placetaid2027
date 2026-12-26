@@ -36,12 +36,20 @@ jobs:
             export PLACETAID_KEYSTORE="$RUNNER_TEMP/placetaid.keystore"
             echo "$KEYSTORE_BASE64" | base64 -d > "$PLACETAID_KEYSTORE"
           fi
-          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleDebug
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleDebug bundleRelease
       - name: Guardar el APK de pruebas
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: placetaid-pruebas
           path: repo/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      # Sin los secretos de la clave sale sin firmar: hay que firmarlo con jarsigner antes de subirlo a Google Play.
+      - name: Guardar el AAB para Google Play
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: placetaid-play
+          path: repo/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
       - name: Fotografiar las pantallas en un móvil virtual

@@ -45,3 +45,26 @@ hoja.save("capturas/hoja.jpg", quality=80)
 PY
 # La hoja también va al registro, para poder revisarla sin descargar nada
 echo "===HOJA==="; base64 -w 4000 capturas/hoja.jpg; echo "===FIN==="
+
+# Capturas a resolución completa para la ficha de Google Play (móvil y tabletas), con la barra de estado limpia
+"$ADB" shell settings put global sysui_demo_allowed 1
+demo() { "$ADB" shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+demo enter; demo clock -e hhmm 1000; demo battery -e level 100 -e plugged false; demo notifications -e visible false
+demo network -e wifi show -e level 4 -e mobile hide
+mkdir -p tienda
+for d in movil:1440x3000:560 tab7:1200x1920:360 tab10:1600x2560:400; do
+  IFS=: read -r tipo tam dens <<<"$d"
+  "$ADB" shell wm size "$tam"; "$ADB" shell wm density "$dens"; sleep 8
+  for m in vincular accesos codigos firmas votaciones familia panel; do
+    "$ADB" shell am force-stop org.laplaceta.placetaid
+    "$ADB" shell am start -W -n org.laplaceta.placetaid/.MainActivity --es muestra "$m" >/dev/null
+    sleep 9
+    "$ADB" exec-out screencap -p > "tienda/$tipo-$m.png"
+  done
+done
+"$ADB" shell wm size reset; "$ADB" shell wm density reset
+for f in tienda/*.png; do
+  n=$(basename "$f" .png)
+  python3 -c 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=93,subsampling=0)' "$f" "tienda/$n.jpg"
+  echo "===IMG $n==="; base64 -w 4000 "tienda/$n.jpg"; echo "===FIN $n==="
+done
