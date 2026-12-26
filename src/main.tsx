@@ -10,6 +10,7 @@ import './styles/public.css'
 import './styles/gateway.css'
 import './styles/votes.css'
 import './styles/wallet.css'
+import './styles/app.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

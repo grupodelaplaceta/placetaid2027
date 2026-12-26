@@ -1796,9 +1796,9 @@ function App() {
       return <div className="lg lg-choose">
         <header className="lg-official">
           <div className="lg-official-in">
-            <img className="lg-group-logo" src="/grupo-placeta-blanco.png" alt="Grupo de La Placeta" />
+            <img className="lg-group-logo" src="/grupo-placeta.png" alt="Grupo de La Placeta" />
             <span>Sistema oficial de identificación</span>
-            <div className="lg-top-actions"><button type="button" className="lg-link" onClick={() => setView('elections')}><Vote size={14} />Votaciones</button>{adminLink}</div>
+            {!initialGatewayRequest.bound && <div className="lg-top-actions"><button type="button" className="lg-link" onClick={() => setView('home')}><ArrowLeft size={14} />Volver</button></div>}
           </div>
         </header>
         <main className="lg-choose-main">
@@ -1826,6 +1826,7 @@ function App() {
           </section>
         </main>
         {statusLine}
+        <p className="lg-foot-plan">Sujeto al plan 2027. Más info en <a href="https://laplaceta.org" target="_blank" rel="noreferrer">laplaceta.org</a></p>
       </div>
     }
 
@@ -1929,7 +1930,7 @@ function App() {
 
       <main className={isPublicView ? 'public-main' : 'main-area'}>
         {isPublicView ? <>
-          {view !== 'gateway' && <header className="public-topbar"><div className="public-brand-pair"><button className="public-brand" aria-label="Volver al inicio de PlacetaID" onClick={() => setView('home')}><span className="brand-mark"><Fingerprint size={21} /></span><span><strong>placeta<span>id</span></strong><small>IDENTIDAD DIGITAL</small></span></button></div><div className="public-topbar-actions">{gatewayUser && <button className="public-action" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{gatewayUser && view !== 'myPermissions' && <button className="public-action" onClick={() => { setWalletSection('dip'); setView('myPermissions') }}><Fingerprint size={15} />Mi DIP</button>}{view !== 'elections' && <button className="public-action" onClick={() => setView('elections')}><Vote size={15} />Votaciones</button>}<button className="admin-entry" onClick={() => setView('applications')}><LockKeyhole size={14} />Administración</button></div></header>}
+          {view !== 'gateway' && <header className="public-topbar"><div className="app-title"><span>{gatewayUser ? `Hola, ${gatewayUser.name}` : 'PlacetaID'}</span><strong>{view === 'register' ? 'Activar cuenta' : view === 'elections' ? 'Votar' : view === 'myPermissions' ? (gatewayUser && walletSection === 'consents' ? 'Permisos' : gatewayUser && walletSection === 'apps' ? 'Apps' : 'Mi DIP') : 'Inicio'}</strong></div><div className="public-brand-pair"><button className="public-brand" aria-label="Volver al inicio de PlacetaID" onClick={() => setView('home')}><span className="brand-mark"><Fingerprint size={21} /></span><span><strong>placeta<span>id</span></strong><small>IDENTIDAD DIGITAL</small></span></button></div><div className="public-topbar-actions">{gatewayUser && <button className="public-action public-logout" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{gatewayUser && view !== 'myPermissions' && <button className="public-action" onClick={() => { setWalletSection('dip'); setView('myPermissions') }}><Fingerprint size={15} />Mi DIP</button>}{view !== 'elections' && <button className="public-action" onClick={() => setView('elections')}><Vote size={15} />Votaciones</button>}<button className="admin-entry" onClick={() => setView('applications')}><LockKeyhole size={14} />Administración</button></div></header>}
         </> : <>
           <header className="topbar">
             <div className="breadcrumbs"><span>PlacetaID</span><ChevronRight size={14} /><strong>{{ applications: 'Aplicaciones', users: 'Usuarios', permissions: 'Permisos personales', gateway: 'Pasarela DIP', myPermissions: 'Mis permisos', simulator: 'Simulador de acceso', activity: 'Registro de actividad', adminElections: 'Votaciones', adminParental: 'Control Parental' }[view as 'activity']}</strong></div>
@@ -1961,7 +1962,7 @@ function App() {
         {view === 'home' && <div className="public-home">
           <section className="home-hero">
                         <div className="home-copy">
-              <span className="home-kicker">Grupo de La Placeta</span>
+              <span className="home-kicker">Seas como seas, todos somos La Placeta</span>
               <h1>Tu identidad, en un solo sitio.</h1>
               <p>Entra en los servicios de La Placeta, decide qué datos compartes y vota en las convocatorias oficiales.</p>
               <div className="home-actions">
@@ -1969,7 +1970,7 @@ function App() {
                 <button className="ph-btn-ghost" onClick={() => { setGatewayError(''); setGatewayPassword(''); setView('register') }}><UserRoundPlus size={17} />Darme de alta</button>
               </div>
             </div>
-            <div className="home-sample" aria-hidden="true"><DipCard sample name="Ana" surname="Ejemplo" dip="00000000X" birth="1 ene 2000" age="26 años" placeid="PLID-EJEMPLO" role="Miembro" status="Activo" verified /><span>Tarjeta de muestra</span></div>
+            <div className="home-sample" aria-hidden="true"><DipCard sample name="Marta" surname="Soler" dip="48213905S" birth="14 mar 1998" age="28 años" placeid="PLID-4F9A2C" role="Miembro" status="Activo" verified /><span>Tarjeta de muestra</span></div>
           </section>
 
           <section className="home-cards" aria-label="Qué puedes hacer">
@@ -2156,7 +2157,8 @@ function App() {
 
         {view === 'activity' && <div className="page-content activity-page"><section className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" />TRAZABILIDAD</div><h1>Registro de actividad</h1><p>Historial local de cambios realizados en esta vista previa.</p></div><span className="local-only-tag"><Activity size={14} />REGISTRO LOCAL</span></section><section className="activity-panel"><div className="activity-panel-heading"><div><h2>Últimos cambios</h2><p>Las acciones quedan vinculadas a la integración afectada.</p></div><span className="total-chip">{audit.length} eventos</span></div>{audit.map((entry) => <div className="audit-row" key={entry.id}><span className="audit-icon"><ClipboardCheck size={16} /></span><div><strong>{entry.action}</strong><small>{entry.subject}</small></div><time>{entry.time}</time></div>)}</section></div>}
 
-        {isPublicView && !initialGatewayRequest.bound && view !== 'resetPassword' && <nav className="tabbar" aria-label="Secciones">
+        {isPublicView && !initialGatewayRequest.bound && view !== 'resetPassword' && view !== 'gateway' && <nav className="tabbar" aria-label="Secciones">
+          <img className="side-brand" src="/placetaid-logo.png" alt="PlacetaID" />
           {(gatewayUser
             ? [['dip', 'Mi DIP', Fingerprint], ['consents', 'Permisos', ShieldCheck], ['apps', 'Apps', AppWindow], ['elections', 'Votar', Vote]] as const
             : [['home', 'Inicio', House], ['gateway', 'Entrar', Fingerprint], ['elections', 'Votar', Vote], ['myPermissions', 'Mi DIP', UserRound]] as const
@@ -2165,8 +2167,9 @@ function App() {
             const active = section ? view === 'myPermissions' && walletSection === section : view === id
             return <button key={id} type="button" aria-current={active ? 'page' : undefined} onClick={() => { if (section) { setWalletSection(section); setView('myPermissions') } else setView(id as View) }}><Icon size={21} /><span>{label}</span></button>
           })}
+          <div className="side-foot"><button type="button" onClick={() => setView('applications')}><LockKeyhole size={16} />Administración</button><img src="/grupo-placeta.png" alt="Grupo de La Placeta" /><small>Sujeto al plan 2027. Más info en <a href="https://laplaceta.org" target="_blank" rel="noreferrer">laplaceta.org</a></small></div>
         </nav>}
-        {isPublicView && view === 'gateway' ? null : isPublicView ? <footer className="public-footer"><span>PlacetaID v27.0 <i>·</i> Plan 2027 · Ámbito 25</span><span>Identidad digital segura</span></footer> : <footer className="app-footer"><span><span className="footer-mark"><Fingerprint size={13} /></span>PlacetaID v27.0 <span className="footer-dot">·</span> Gobierno de identidad</span><span>Panel de Administración <span className="footer-dot">·</span> Vista previa</span></footer>}
+        {isPublicView && view === 'gateway' ? null : isPublicView ? <footer className="public-footer"><img src="/grupo-placeta.png" alt="Grupo de La Placeta" /><strong>Seas como seas, todos somos La Placeta.</strong><span>Sujeto al plan 2027. Más info en <a href="https://laplaceta.org" target="_blank" rel="noreferrer">laplaceta.org</a></span><span>PlacetaID v27.0 · Plan 2027 · Ámbito 25</span></footer> : <footer className="app-footer"><span><span className="footer-mark"><Fingerprint size={13} /></span>PlacetaID v27.0 <span className="footer-dot">·</span> Gobierno de identidad</span><span>Panel de Administración <span className="footer-dot">·</span> Vista previa</span></footer>}
       </main>
 
       {personalEditTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !personalDataSaving) setPersonalEditTarget(null) }}>

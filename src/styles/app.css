@@ -1,0 +1,132 @@
+/* El mismo lenguaje que la app Android: blanco y lila muy claro, azul tinta, rosetas y sin degradados. */
+:root {
+  --ink: #1c005f; --ink-2: #554d7d; --ink-3: #8a84a8;
+  --bg: #f8f7fd; --soft: #f0ebff; --line: #e4dffa; --line-2: #d6cef5;
+  --brand: #6c2bd9; --brand-dark: #1c005f; --brand-hover: #4000d8; --on-dark: #d7caf8;
+  --shadow: 0 1px 2px rgb(28 0 95 / 4%), 0 14px 32px -22px rgb(28 0 95 / 30%);
+  --roseta: url('/roseta.svg') center / contain no-repeat;
+}
+body { background: var(--bg); }
+h1, h2 { letter-spacing: -.03em; }
+
+/* Botones: el principal es azul tinta, como en la app */
+.button-primary, .ofi-btn, .lg .lg-btn, .ph-btn-primary { background: var(--ink); }
+.button-primary:hover:not(:disabled), .ofi-btn:hover:not(:disabled), .lg .lg-btn:hover:not(:disabled), .ph-btn-primary:hover { background: var(--brand-hover); }
+.button-quiet, .lg .lg-btn.lg-btn-quiet, .ofi-btn.ofi-btn-light, .ph-btn-ghost, .admin-entry, .public-action { border: 1.5px solid var(--line-2); color: var(--ink); }
+.button-primary, .button-quiet, .lg .lg-btn, .ph-btn-primary, .ph-btn-ghost { min-height: 48px; font-weight: 700; transition: background .2s, border-color .2s, transform .12s; }
+.button-primary:active, .button-quiet:active, .lg .lg-btn:active, .ph-btn-primary:active, .ph-btn-ghost:active, .home-card:active, .lg-door:active { transform: scale(.975); }
+
+/* Tarjetas */
+.home-card, .lg-door, .lg-panel, .ofi-card, .registration-layout > *, .reset-card { border: 1px solid var(--line) !important; border-radius: 24px; box-shadow: var(--shadow); }
+input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea { border: 1.5px solid var(--line-2); border-radius: 16px; min-height: 50px; }
+
+/* Cabecera y pie */
+.public-topbar, .lg-top { background: #fff; backdrop-filter: none; }
+.public-brand { width: 190px; height: 52px; }
+.public-footer { align-items: center; justify-content: center; flex-direction: column; gap: 10px; padding-top: 36px; padding-bottom: 36px; text-align: center; color: var(--ink-2); }
+.public-footer img { width: 78px; height: auto; }
+.public-footer strong { color: var(--ink); font-size: 13px; }
+.public-footer a { color: var(--brand); font-weight: 700; }
+
+/* Roseta como contenedor de iconos */
+.home-card > span, .lg-who-icon, .lg-req-mark, .lg-consent-icon, .lg-done-icon, .reset-card-icon { background: none; position: relative; isolation: isolate; border-radius: 0; overflow: visible; }
+.home-card > span::before, .lg-who-icon::before, .lg-req-mark::before, .lg-consent-icon::before, .lg-done-icon::before, .reset-card-icon::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--soft); -webkit-mask: var(--roseta); mask: var(--roseta); }
+.home-card > span { width: 56px; height: 56px; color: var(--brand); }
+
+/* Portada */
+.home-hero { background: var(--ink); border-radius: 32px; isolation: isolate; }
+.home-hero::before, .home-hero::after { content: ''; position: absolute; z-index: -1; background: #2e0f86; -webkit-mask: var(--roseta); mask: var(--roseta); animation: roseta 40s linear infinite; }
+.home-hero::before { width: 340px; height: 340px; right: -90px; top: -110px; }
+.home-hero::after { width: 190px; height: 190px; left: -60px; bottom: -70px; animation-direction: reverse; }
+.home-kicker { color: #ffcd4d; font-family: var(--display); font-size: 14px; }
+.home-hero .ph-btn-primary { background: #fff; color: var(--ink); }
+.home-hero .ph-btn-primary:hover { background: var(--soft); }
+.home-hero .ph-btn-ghost { background: transparent; color: #fff; border-color: #ffffff66; }
+.home-hero .ph-btn-ghost:hover { background: #ffffff1a; }
+.home-card { transition: transform .2s, border-color .2s, box-shadow .2s; }
+.home-card:hover { transform: translateY(-4px); border-color: var(--brand) !important; }
+.home-note { background: #fff; border: 1px solid var(--line); border-radius: 24px; }
+
+/* Entradas escalonadas, como en la app */
+.home-hero, .home-card, .home-note, .lg-door, .lg-panel, .registration-layout > *, .reset-card { animation: entra .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+.home-card:nth-child(2), .lg-door:nth-child(2) { animation-delay: .08s; }
+.home-card:nth-child(3) { animation-delay: .16s; }
+.home-note { animation-delay: .22s; }
+@keyframes entra { from { opacity: 0; transform: translateY(18px); } }
+@keyframes roseta { to { transform: rotate(360deg); } }
+
+/* Carnet */
+.dip header { background: var(--ink); }
+.dip header .seal { color: #fff; }
+.dip header .seal rect[fill='#fff'] { stroke: var(--ink); stroke-width: 2; }
+
+/* Móvil: la barra flotante de la app */
+@media (max-width: 760px) {
+  .tabbar { inset: auto 10px calc(10px + env(safe-area-inset-bottom)) 10px; padding: 6px; border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 14px 34px -14px rgb(28 0 95 / 35%); }
+  .tabbar button[aria-current] { color: var(--ink); }
+  .tabbar button[aria-current] svg { background: var(--ink); color: #fff; }
+  .public-shell:has(.tabbar) .public-main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .public-footer { display: flex; }
+  .public-brand { width: 160px; }
+}
+
+/* Acceso: cabecera blanca, como la de la app */
+.lg-official { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
+.lg .lg-official .lg-link, .lg-official span { color: var(--ink); }
+.lg-official .lg-group-logo { filter: none; }
+.lg-foot-plan { padding: 0 16px 20px; color: var(--ink-3); font-size: 12px; text-align: center; }
+
+/* Pasarela: pieza aislada, pensada para insertarse desde otras aplicaciones */
+.lg-official-in { justify-content: flex-start; width: min(520px, 100%); }
+.lg-official-in > span { font-size: 13px; }
+.lg .lg-official .lg-top-actions { margin-left: auto; }
+.side-brand, .side-foot, .app-title { display: none; }
+
+/* Escritorio: la web es la app en grande (carril lateral, cabecera con título y tarjetas) */
+@media (min-width: 761px) {
+  .public-shell:has(.tabbar) .public-main { padding-left: 252px; }
+  .public-shell:has(.tabbar) .tabbar { position: fixed; z-index: 60; inset: 0 auto 0 0; display: flex; flex-direction: column; gap: 4px; width: 252px; padding: 20px 14px; overflow-y: auto; border-right: 1px solid var(--line); background: #fff; }
+  .side-brand { display: block; width: 178px; height: auto; margin: 2px 6px 22px; }
+  .tabbar > button { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-radius: 99px; color: var(--ink-2); font: 700 14px var(--display); transition: background .2s, color .2s; }
+  .tabbar > button:hover { background: var(--soft); }
+  .tabbar > button[aria-current] { background: var(--ink); color: #fff; }
+  .side-foot { display: grid; justify-items: center; gap: 12px; margin-top: auto; padding-top: 20px; color: var(--ink-3); font-size: 11px; line-height: 1.5; text-align: center; }
+  .side-foot button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border: 1.5px solid var(--line-2); border-radius: 99px; color: var(--ink); font-weight: 700; font-size: 13px; }
+  .side-foot img { width: 72px; }
+  .side-foot a { color: var(--brand); font-weight: 700; }
+
+  .public-shell:has(.tabbar) .public-topbar { justify-content: space-between; gap: 16px; padding: 18px clamp(20px, 3vw, 40px); border-bottom: 1px solid var(--line); }
+  .public-shell:has(.tabbar) :is(.public-brand-pair, .public-footer, .public-action, .admin-entry) { display: none; }
+  .public-shell:has(.tabbar) .public-topbar .public-logout { display: inline-flex; }
+  .public-shell:has(.tabbar) .registration-heading :is(h1, .public-kicker) { display: none; }
+  .public-shell:has(.tabbar) .app-title { display: grid; }
+  .app-title span { display: flex; align-items: center; gap: 8px; color: var(--brand); font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .app-title span::before { content: ''; width: 13px; height: 13px; background: var(--brand); -webkit-mask: var(--roseta); mask: var(--roseta); }
+  .app-title strong { font: 800 30px var(--display); letter-spacing: -.03em; }
+
+  /* Inicio como el panel de la app: tarjetas blancas, sin portada publicitaria */
+  .public-shell:has(.tabbar) .public-home { width: min(1040px, 100%); margin-inline: auto; padding: 24px clamp(20px, 3vw, 40px); }
+  .public-shell:has(.tabbar) .home-hero { border: 1px solid var(--line); border-radius: 24px; padding: 30px; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .home-hero::before, .home-hero::after, .home-hero > .seal { display: none; }
+  .public-shell:has(.tabbar) .home-hero h1 { color: var(--ink); font-size: clamp(26px, 2.6vw, 34px); }
+  .public-shell:has(.tabbar) .home-hero p, .public-shell:has(.tabbar) .home-sample > span { color: var(--ink-2); }
+  .public-shell:has(.tabbar) .home-kicker { color: var(--brand); font-size: 12px; }
+  .public-shell:has(.tabbar) .home-hero .ph-btn-primary { background: var(--ink); color: #fff; }
+  .public-shell:has(.tabbar) .home-hero .ph-btn-ghost { border-color: var(--line-2); color: var(--ink); }
+  .public-shell:has(.tabbar) .home-sample .dip { border: 1px solid var(--line); box-shadow: var(--shadow); transform: none; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .public-shell:has(.tabbar) .home-hero { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .home-hero { border: 1px solid var(--line); background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .home-hero h1 { color: var(--ink); }
+  .home-hero p { color: var(--ink-2); }
+  .home-kicker { color: var(--brand); }
+  .home-hero .ph-btn-primary { background: var(--ink); color: #fff; }
+  .home-hero .ph-btn-ghost { border-color: var(--line-2); color: var(--ink); }
+  .lg-official-in { flex-wrap: nowrap; }
+  .lg-official-in > span { font-size: 12px; }
+}
+.home-hero::before, .home-hero::after, .home-hero > .seal { display: none; }
