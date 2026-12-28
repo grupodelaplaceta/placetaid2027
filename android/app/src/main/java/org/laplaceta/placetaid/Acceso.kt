@@ -72,13 +72,13 @@ fun Acceso(app: MainActivity) {
             }) { actual ->
                 when (actual) {
                     0 -> Bienvenida(app) { ir(1) }
-                    1 -> Paso(app, Iconos.Cuenta, "¿Cuál es tu DIP?", "Es tu número de identidad de La Placeta: 9 caracteres.", "Continuar", dip.length == 9, { ir(2) }) {
+                    1 -> Paso(app, Iconos.Cuenta, "¿Cuál es tu DIP?", "Es tu número de identidad de La Placeta: 9 caracteres.", "Continuar", dip.length == 9, { ir(2) }, { app.hoja = app.ayudaAcceso(1, dip) }) {
                         CampoGrande(dip, "DIP") { dip = it.uppercase().take(9) }
                     }
-                    2 -> Paso(app, Iconos.Candado, "Tu contraseña", "La misma que usas al entrar con PlacetaID. No se guarda en el móvil.", "Continuar", clave.isNotEmpty(), { ir(3) }) {
+                    2 -> Paso(app, Iconos.Candado, "Tu contraseña", "La misma que usas al entrar con PlacetaID. No se guarda en el móvil.", "Continuar", clave.isNotEmpty(), { ir(3) }, { app.hoja = app.ayudaAcceso(2, dip) }) {
                         CampoGrande(clave, "Contraseña", KeyboardType.Password, secreto = true) { clave = it.take(64) }
                     }
-                    3 -> Paso(app, Iconos.Escudo, "Antes de vincular", "Léelo con calma. Puedes abrir cada documento.", "Vincular este móvil", acepto, ::vincular, Iconos.Huella) {
+                    3 -> Paso(app, Iconos.Escudo, "Antes de vincular", "Léelo con calma. Puedes abrir cada documento.", "Vincular este móvil", acepto, ::vincular, { app.hoja = app.ayudaAcceso(3, dip) }, Iconos.Huella) {
                         listOf(TERMINOS, PRIVACIDAD, EN_ESTA_APP).forEach { d ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).border(1.dp, Linea, RoundedCornerShape(18.dp)).clickable { app.documento = d }.padding(14.dp),
@@ -94,7 +94,7 @@ fun Acceso(app: MainActivity) {
                             Text("He leído y acepto los términos y la política de privacidad.", color = Tinta, fontSize = 13.sp, lineHeight = 18.sp)
                         }
                     }
-                    4 -> Paso(app, Iconos.Llave, "Un código más", "Tu cuenta tiene Autentificador activado. Escribe los 6 números.", "Vincular este móvil", totp.length == 6, ::vincular, Iconos.Huella) {
+                    4 -> Paso(app, Iconos.Llave, "Un código más", "Tu cuenta tiene Autentificador activado. Escribe los 6 números.", "Vincular este móvil", totp.length == 6, ::vincular, { app.hoja = app.ayudaAcceso(4, dip) }, Iconos.Huella) {
                         CampoGrande(totp, "Código", KeyboardType.Number) { totp = it.filter(Char::isDigit).take(6) }
                     }
                 }
@@ -124,7 +124,7 @@ private fun Bienvenida(app: MainActivity, empezar: () -> Unit) = Column(Modifier
 @Composable
 private fun Paso(
     app: MainActivity, icono: ImageVector, titulo: String, detalle: String, accion: String, activo: Boolean, pulsar: () -> Unit,
-    iconoAccion: ImageVector = Iconos.Siguiente, contenido: @Composable ColumnScope.() -> Unit
+    ayuda: () -> Unit, iconoAccion: ImageVector = Iconos.Siguiente, contenido: @Composable ColumnScope.() -> Unit
 ) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(12.dp))
@@ -142,6 +142,7 @@ private fun Paso(
     }
     if (app.ocupado) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CircleShape), color = Morado, trackColor = Palido)
     BotonGrande(accion, iconoAccion, activo && !app.ocupado, pulsar)
+    TextButton(ayuda, Modifier.align(Alignment.CenterHorizontally)) { Text("No puedo entrar", color = Morado, fontWeight = FontWeight.Bold) }
     Spacer(Modifier.height(8.dp))
 }
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 
 /* Los textos siguen las reglas de PlacetaONE (Código, arts. 39-44 y 50) y su control parental. */
@@ -62,11 +63,30 @@ private val GUIA_CUOTA = Guia(
 
 val guiaDeMuestra get() = GUIA_FAMILIA
 
+private fun guiaMenor(nombre: String) = Guia(
+    "$nombre y tú", "Entra con su DIP y la contraseña que pusiste. Tú autorizas lo importante.",
+    listOf(
+        Punto(Iconos.Huella, "Aparato nuevo", "Te llega un aviso y lo autorizas aquí. Comprueba que el código coincide con el de su pantalla."),
+        Punto(Iconos.Llave, "Si estás a su lado", "También puede escribir las 6 cifras de tu Autentificador, en la pestaña Códigos."),
+        Punto(Iconos.Candado, "Si olvida la contraseña", "Pide a Administración un enlace para cambiarla."),
+        Punto(Iconos.Escudo, "Compras y amigos", "Lo que necesite tu permiso aparece en «Por autorizar».")
+    )
+)
+
 @Composable
 fun Familia(app: MainActivity) {
     var datos by remember { mutableStateOf<JSONObject?>(null) }
-    suspend fun cargar() { datos = pedir("/app/public/family", app.token) }
+    var entradas by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    suspend fun pendientes() { entradas = pedir("/app/requests", app.token).lista("requests").filter { it.optString("plataforma") == "junior" } }
+    suspend fun cargar() { datos = pedir("/app/public/family", app.token); pendientes() }
     LaunchedEffect(Unit) { app.lanzar { cargar() } }
+    // Una entrada del menor caduca en 5 minutos: se consulta sola mientras se mira la pantalla.
+    LaunchedEffect(app.token) {
+        while (true) {
+            delay(5_000)
+            runCatching { pendientes() }
+        }
+    }
     fun ordenar(motivo: String, orden: JSONObject) = app.confirmar(motivo) {
         pedir("/app/public/family", app.token, orden)
         app.exito = "Guardado"
@@ -87,21 +107,75 @@ fun Familia(app: MainActivity) {
         }
     }
     val d = datos ?: return
-    if (d.lista("minors").isEmpty()) Vacio(Iconos.Familia, "Sin menores a tu cargo", "Las cuentas Junior que des de alta aparecerán aquí.")
-    d.lista("minors").forEachIndexed { i, m ->
-        Entrada(i) {
+    val menores = d.lista("minors")
+    val cuentas = d.lista("accounts")
+    if (menores.isEmpty()) {
+        Vacio(Iconos.Familia, "Sin menores a tu cargo", "Las cuentas Junior que des de alta en Placeta Junior aparecerán aquí.")
+        return
+    }
+
+    // Todo lo que espera tu respuesta, junto y arriba.
+    val compras = cuentas.flatMap { c -> c.lista("compras").map { c to it } }
+    val amistades = cuentas.flatMap { c -> c.lista("amigos").filter { it.optString("estado") == "pendiente" }.map { c to it } }
+    val total = entradas.size + compras.size + amistades.size
+    Entrada(1) {
+        Tarjeta {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Por autorizar", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (total > 0) Etiqueta("$total", AmbarClaro, Ambar) else Etiqueta("Al día", VerdeClaro, Verde)
+            }
+            if (total == 0) Text("Cuando pidan entrar, comprar o añadir un amigo, lo verás aquí.", color = Apagado, lineHeight = 20.sp)
+            entradas.forEach { e ->
+                fun decidir(si: Boolean) = app.confirmar(if (si) "Autorizar la entrada" else "Rechazar la entrada") {
+                    pedir("/mobil/authorize", app.token, cuerpo("dip" to app.yo?.optString("dip"), "requestId" to e.getString("_id"), "authorized" to si))
+                    entradas = entradas - e
+                    app.exito = if (si) "Entrada autorizada" else "Entrada rechazada"
+                }
+                Solicitud(Iconos.Huella, e.optString("servicio"), "Autoriza solo si en su pantalla pone ${e.optString("codigo")}.", "Autorizar", { decidir(false) }) { decidir(true) }
+            }
+            compras.forEach { (c, k) ->
+                fun decidir(si: Boolean) = ordenar(if (si) "Aprobar la compra" else "Rechazar la compra", cuerpo("accion" to "compra", "id" to k.getString("id"), "aprobar" to si))
+                Solicitud(Iconos.Voto, "${c.optString("nombre")} quiere comprar ${k.optString("titulo")}", "${k.opt("precio")} Pz de su saldo.", "Aprobar", { decidir(false) }) {
+                    app.pregunta = Pregunta(Iconos.Check, "¿Aprobar la compra?", "Se cobran ${k.opt("precio")} Pz del saldo de ${c.optString("nombre")}.", "Aprobar") { decidir(true) }
+                }
+            }
+            amistades.forEach { (c, a) ->
+                fun decidir(si: Boolean) = ordenar(if (si) "Aprobar amigo" else "Rechazar amigo", cuerpo("accion" to "amigo", "id" to a.getString("id"), "aprobar" to si))
+                Solicitud(Iconos.Familia, "${c.optString("nombre")} quiere ser amigo de ${a.optString("alias")}", "${a.optString("nombre")} podrá recibir sus Placetas.", "Aprobar", { decidir(false) }) { decidir(true) }
+            }
+        }
+    }
+
+    menores.forEachIndexed { i, m ->
+        Entrada(i + 2) {
             Tarjeta {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Roseta(52.dp, Morado)
                         Text(m.optString("name").take(1), color = Color.White, style = MaterialTheme.typography.titleLarge)
                     }
-                    Column {
+                    Column(Modifier.weight(1f)) {
                         Text(m.optString("name"), style = MaterialTheme.typography.titleMedium)
-                        Text("DIP ${m.optString("dip")}", color = Apagado)
+                        Text("DIP ${m.optString("dip")}" + if (m.isNull("age") || !m.has("age")) "" else " · ${m.optInt("age")} años", color = Apagado)
                     }
                 }
+                Boton("Cómo entra y qué puedes hacer", Modifier.fillMaxWidth(), estilo = Estilo.CONTORNO) { app.hoja = guiaMenor(m.optString("name").substringBefore(' ')) }
             }
+        }
+    }
+    // Sin cuenta de Placetas no hay límites ni compras: se dice por qué y qué hacer.
+    if (cuentas.isEmpty()) Entrada(3) {
+        Tarjeta {
+            Text("Límites, amigos y compras", style = MaterialTheme.typography.titleMedium)
+            Text(
+                when (d.optString("accountsState")) {
+                    "not_connected" -> "Las cuentas de Placetas todavía no están conectadas. Las entradas de tus menores sí puedes autorizarlas."
+                    "unavailable" -> "Placeta ONE no responde ahora. Prueba dentro de un rato."
+                    else -> "Su cuenta de Placetas aún no está abierta."
+                }, color = Apagado, lineHeight = 20.sp
+            )
+            Boton("Probar otra vez", Modifier.fillMaxWidth(), estilo = Estilo.CONTORNO, activo = !app.ocupado) { app.lanzar { cargar() } }
+            Boton("Avisar a Administración", Modifier.fillMaxWidth(), estilo = Estilo.TEXTO) { app.escribirAdministracion("Cuenta Junior sin Placetas") }
         }
     }
     d.lista("accounts").forEach { c ->
@@ -154,36 +228,18 @@ fun Familia(app: MainActivity) {
                 }
             }
         }
-        val compras = c.lista("compras")
-        if (compras.isNotEmpty()) Entrada(3) {
-            Tarjeta {
-                Text("Compras por aprobar", style = MaterialTheme.typography.titleMedium)
-                compras.forEach { k ->
-                    Text("${k.optString("titulo")} · ${k.opt("precio")} Pz", fontWeight = FontWeight.Bold)
-                    fun decidir(si: Boolean) = ordenar(if (si) "Aprobar la compra" else "Rechazar la compra", cuerpo("accion" to "compra", "id" to k.getString("id"), "aprobar" to si))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Boton("Rechazar", Modifier.weight(1f), estilo = Estilo.CONTORNO) { decidir(false) }
-                        Boton("Aprobar", Modifier.weight(1f), Iconos.Check) {
-                            app.pregunta = Pregunta(Iconos.Check, "¿Aprobar la compra?", "Se cobran ${k.opt("precio")} Pz del saldo de $nombre.", "Aprobar") { decidir(true) }
-                        }
-                    }
-                }
-            }
-        }
-        val amigos = c.lista("amigos").filter { it.optString("estado") != "rechazado" }
+        val amigos = c.lista("amigos").filter { it.optString("estado") == "aprobado" || it.optString("estado") !in listOf("rechazado", "pendiente") }
         Entrada(3) {
             Tarjeta {
                 Titulo("Amigos", if (amigos.isEmpty()) "Todavía no tiene." else "A quién puede enviar Placetas.") { app.hoja = GUIA_AMIGOS }
                 amigos.forEach { a ->
-                    val pendiente = a.optString("estado") == "pendiente"
-                    Text("${a.optString("alias")} · ${a.optString("nombre")}", fontWeight = FontWeight.Bold)
-                    if (pendiente) Etiqueta("Pide ser su amigo", AmbarClaro, Ambar)
-                    fun decidir(si: Boolean) = ordenar(if (si) "Aprobar amigo" else "Quitar amigo", cuerpo("accion" to "amigo", "id" to a.getString("id"), "aprobar" to si))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Boton(if (pendiente) "Rechazar" else "Quitar", Modifier.weight(1f), estilo = Estilo.CONTORNO) {
-                            app.pregunta = Pregunta(Iconos.Familia, "¿${if (pendiente) "Rechazar" else "Quitar"} a ${a.optString("alias")}?", "$nombre no podrá enviarle Placetas.", if (pendiente) "Rechazar" else "Quitar") { decidir(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${a.optString("alias")} · ${a.optString("nombre")}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        Boton("Quitar", estilo = Estilo.TEXTO) {
+                            app.pregunta = Pregunta(Iconos.Familia, "¿Quitar a ${a.optString("alias")}?", "$nombre no podrá enviarle Placetas.", "Quitar") {
+                                ordenar("Quitar amigo", cuerpo("accion" to "amigo", "id" to a.getString("id"), "aprobar" to false))
+                            }
                         }
-                        if (pendiente) Boton("Aprobar", Modifier.weight(1f), Iconos.Check) { decidir(true) }
                     }
                 }
             }
@@ -204,6 +260,23 @@ private fun Titulo(titulo: String, detalle: String, ayuda: () -> Unit) = Row(ver
     }
     Ayuda(titulo, ayuda)
 }
+
+/** Algo que espera tu sí o tu no. */
+@Composable
+private fun Solicitud(icono: ImageVector, titulo: String, detalle: String, si: String, rechazar: () -> Unit, aprobar: () -> Unit) =
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Papel).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Sello(icono, 42.dp)
+            Column(Modifier.weight(1f)) {
+                Text(titulo, fontWeight = FontWeight.Bold)
+                Text(detalle, color = Apagado, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Boton("Rechazar", Modifier.weight(1f), estilo = Estilo.CONTORNO, pulsar = rechazar)
+            Boton(si, Modifier.weight(1f), Iconos.Check, pulsar = aprobar)
+        }
+    }
 
 /** Un ajuste con su explicación corta, el botón de ayuda y el interruptor. */
 @Composable

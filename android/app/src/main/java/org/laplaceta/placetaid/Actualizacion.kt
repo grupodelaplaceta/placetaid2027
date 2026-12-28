@@ -43,6 +43,12 @@ fun Bloqueada(app: MainActivity, version: Version) {
                 Spacer(Modifier.height(16.dp))
                 Text("Actualiza para continuar", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
                 Text(version.mensaje.ifBlank { "Esta versión de la app ya no está disponible." }, color = Apagado, textAlign = TextAlign.Center, lineHeight = 23.sp)
+                Tarjeta {
+                    Text("Qué puedes hacer", style = MaterialTheme.typography.titleMedium)
+                    Text("1. Pulsa «Actualizar» o busca PlacetaID Móvil en Google Play.", color = Apagado, lineHeight = 21.sp)
+                    Text("2. Si no aparece la actualización, espera unas horas y vuelve a mirar.", color = Apagado, lineHeight = 21.sp)
+                    Text("3. ¿Es urgente? Entra por la web de PlacetaID o escribe a $CORREO_AYUDA.", color = Apagado, lineHeight = 21.sp)
+                }
             }
             version.url?.let { url -> Boton("Actualizar", Modifier.fillMaxWidth()) { app.actualizar(url) } }
             Spacer(Modifier.height(8.dp))

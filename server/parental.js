@@ -240,11 +240,18 @@ export function createParentalRoutes({ requireAdmin, requireUserSession, handleD
       const minors = []
       for (const row of data) {
         const minor = row.minor_user_id ? await person('id', row.minor_user_id) : null
-        if (minor) minors.push({ name: `${row.name} ${row.surname}`, dip: minor.dip })
+        if (minor) minors.push({ name: `${row.name} ${row.surname}`, dip: minor.dip, age: calculateAge(minor), birthDate: minor.fecha_nacimiento })
       }
       // Sin PlacetaONE se siguen viendo los menores y sus DIP.
-      const accounts = await tutorOrder(tutor.dip, { accion: 'panel' }).catch(() => null)
-      res.json({ minors, accounts: Array.isArray(accounts) ? accounts : null })
+      const panel = () => tutorOrder(tutor.dip, { accion: 'panel' }).catch(() => undefined)
+      let accounts = await panel()
+      // Altas hechas antes de conectar PlacetaONE: se abre su cuenta ahora (allí es idempotente).
+      if (Array.isArray(accounts) && accounts.length < minors.length) {
+        for (const minor of minors) await openJuniorAccount({ dip: minor.dip, tutorDip: tutor.dip, name: minor.name, birthDate: minor.birthDate })
+        accounts = await panel() ?? accounts
+      }
+      const accountsState = accounts === null ? 'not_connected' : Array.isArray(accounts) ? 'ready' : 'unavailable'
+      res.json({ minors: minors.map(({ birthDate, ...minor }) => minor), accounts: Array.isArray(accounts) ? accounts : null, accountsState })
     } catch (error) {
       if (error.pz) return fail(res, 409, 'JUNIOR_ACCOUNT_REJECTED', error.pz)
       handleDbError(res, error)

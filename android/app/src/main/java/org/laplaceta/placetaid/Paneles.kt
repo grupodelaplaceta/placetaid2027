@@ -21,7 +21,7 @@ import androidx.compose.ui.window.Dialog
 class Punto(val icono: ImageVector, val titulo: String, val texto: String)
 
 /** Contenido de un panel deslizante. */
-class Guia(val titulo: String, val entrada: String, val puntos: List<Punto>)
+class Guia(val titulo: String, val entrada: String, val puntos: List<Punto>, val accion: String? = null, val hacer: (() -> Unit)? = null)
 
 /** Ventana de «¿seguro?» antes de pedir la huella. */
 class Pregunta(val icono: ImageVector, val titulo: String, val texto: String, val boton: String, val aceptar: () -> Unit)
@@ -44,7 +44,10 @@ fun Hoja(guia: Guia, cerrar: () -> Unit) = ModalBottomSheet(
                 }
             }
         }
-        Boton("Entendido", Modifier.fillMaxWidth(), pulsar = cerrar)
+        if (guia.accion != null && guia.hacer != null) {
+            Boton(guia.accion, Modifier.fillMaxWidth()) { cerrar(); guia.hacer.invoke() }
+            Boton("Cerrar", Modifier.fillMaxWidth(), estilo = Estilo.CONTORNO, pulsar = cerrar)
+        } else Boton("Entendido", Modifier.fillMaxWidth(), pulsar = cerrar)
     }
 }
 

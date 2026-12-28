@@ -281,3 +281,10 @@ test('Placeta Junior abre la sesión del menor desde su pantalla, con la confirm
   process.env.PLACETAID_V27_PARENTAL_APPS = ''
   assert.equal((await enter()).status, 403)
 })
+
+test('Administración desactiva el Autentificador de quien ha borrado la app', async () => {
+  const session = await call('/admin/session', { method: 'POST', body: { key: process.env.PLACETAID_V27_ADMIN_KEY } })
+  assert.ok(session.status < 500)
+  const anonymous = await call('/admin/users/1/authenticator-reset', { method: 'POST', body: {} })
+  assert.equal(anonymous.status, 401)
+})

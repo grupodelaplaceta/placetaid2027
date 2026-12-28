@@ -691,6 +691,21 @@ api.post('/admin/users/:id/password-reset-link', requireAdmin, async (req, res) 
   } catch (error) { handleDbError(res, error) }
 })
 
+// Quien borra la app pierde el secreto: Administración lo desactiva tras comprobar la identidad.
+api.post('/admin/users/:id/authenticator-reset', requireAdmin, async (req, res) => {
+  const userId = Number(req.params.id)
+  if (!Number.isInteger(userId) || userId <= 0) return fail(res, 400, 'INVALID_USER_ID', 'La identidad indicada no es válida.')
+  try {
+    const { data, error } = await supabase.from('plid_v27_authenticators')
+      .update({ enabled: false, updated_at: new Date().toISOString() }).eq('user_id', userId).eq('enabled', true).select('user_id')
+    if (error) throw error
+    if (!data?.length) return fail(res, 404, 'NO_AUTHENTICATOR', 'Esta cuenta no tiene Autentificador activado.')
+    const { error: auditError } = await supabase.from('plid_v27_audit').insert({ target_user_id: userId, event_type: 'authenticator_disabled', details: { by: 'admin' } })
+    if (auditError) throw auditError
+    res.json({ ok: true })
+  } catch (error) { handleDbError(res, error) }
+})
+
 api.patch('/admin/users/:id', requireAdmin, async (req, res) => {
   const statuses = new Set(['active', 'pending', 'restricted', 'suspended', 'closed'])
   if (req.body?.status && !statuses.has(req.body.status)) return fail(res, 400, 'INVALID_USER_STATUS', 'El estado de la identidad no es válido.')

@@ -789,6 +789,21 @@ function App() {
     }
   }
 
+  async function resetAuthenticator(user: ManagedUser) {
+    if (!adminToken || !/^\d+$/.test(user.id)) return
+    const name = `${user.name} ${user.surname}`.trim()
+    if (!window.confirm(`¿Desactivar el Autentificador de ${name}?\n\nHazlo solo si has comprobado su identidad. Podrá entrar con DIP y contraseña hasta que lo vuelva a activar.`)) return
+    try {
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/authenticator-reset`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` } })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.message || 'No se pudo restablecer.')
+      addAudit('Autentificador desactivado', `${name} · ${user.placeid}`)
+      showToast('Autentificador desactivado. Ya puede entrar y activarlo de nuevo.')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'No se pudo restablecer.')
+    }
+  }
+
   function openPersonalDataEditor(user: ManagedUser) {
     setPersonalEditTarget(user)
     setPersonalDataDraft({ name: user.name, surname: user.surname, email: user.email, birthDate: user.birthDate })
@@ -1723,6 +1738,7 @@ function App() {
         return <div className="lg-form">
           {who}
           <h2 className="lg-h2">Escribe el código de tu Autentificador</h2>
+        <p className="lg-lead">¿No lo tienes? Si borraste la app donde estaba, escribe a innovacion@laplaceta.org con tu nombre y DIP para restablecerlo. No envíes contraseñas ni códigos.</p>
           <p className="lg-lead">Abre la app y copia los seis dígitos que muestra ahora.</p>
           <label className="lg-label" htmlFor="lg-otp">Código de seis cifras</label>
           <div className="lg-otp">
@@ -2088,6 +2104,7 @@ function App() {
 
             {selectedUser && <section className="user-detail-panel">
               <div className="user-profile-heading"><span className="user-avatar user-avatar-large">{selectedUser.name.slice(0, 1)}{selectedUser.surname.slice(0, 1)}</span><div className="user-profile-name"><div className="eyebrow">FICHA DE USUARIO</div><h2>{selectedUser.name} {selectedUser.surname}</h2><span>{selectedUser.placeid} <span className="separator-dot">·</span> {calculateAge(selectedUser.birthDate)} años</span><button className="button-quiet personal-edit-trigger" type="button" disabled={!adminToken || !/^\d+$/.test(selectedUser.id)} onClick={() => openPersonalDataEditor(selectedUser)}><Pencil size={13} />Editar datos personales</button></div><label className={`user-status-select user-status-${selectedUser.status}`}><select aria-label="Estado de la cuenta" value={selectedUser.status} onChange={(event) => { const status = event.target.value as UserStatus; updateUser(selectedUser.id, (current) => ({ ...current, status })); addAudit(`Estado de identidad cambiado a ${userStatusLabel(status)}`, `${selectedUser.name} ${selectedUser.surname}`) }}>{(['active', 'pending', 'restricted', 'suspended', 'closed'] as UserStatus[]).map((status) => <option value={status} key={status}>{userStatusLabel(status)}</option>)}</select><ChevronDown size={12} /></label></div>
+              <div className="user-password-action-row"><div><strong>Autentificador</strong><small>Si perdió el móvil o borró la app, desactívalo después de comprobar su identidad.</small></div><button className="button-primary" disabled={!adminToken || !/^\d+$/.test(selectedUser.id)} onClick={() => void resetAuthenticator(selectedUser)}><KeyRound size={14} />Restablecer</button></div>
               <div className="user-password-action-row"><div><strong>Credenciales de acceso</strong><small>Genera un enlace seguro para que la cuenta cambie la contraseña desde la web. No se ejecuta desde una aplicación.</small></div><button className="button-primary" disabled={!adminToken || !/^\d+$/.test(selectedUser.id)} title={!adminToken ? 'Inicia sesión en Administración para continuar.' : !/^\d+$/.test(selectedUser.id) ? 'Esta ficha no corresponde a una identidad real de Supabase.' : undefined} onClick={() => void createResetLink(selectedUser)}><Mail size={14} />Enviar enlace web</button>{(!adminToken || !/^\d+$/.test(selectedUser.id)) && <small className="user-password-action-note">{!adminToken ? 'Inicia sesión en Administración para habilitar esta acción.' : 'Disponible solo para identidades reales cargadas desde Supabase.'}</small>}</div>              <section className="user-detail-section"><div className="user-section-heading"><div><h3>Identidad</h3><p>Datos de referencia de la cuenta</p></div><BadgeCheck size={16} /></div><div className="identity-facts"><div><span>PLACETAID</span><strong>{selectedUser.placeid}</strong></div><div><span>DIP</span><strong>{selectedUser.dip}</strong></div><div><span>NOMBRE COMPLETO</span><strong>{selectedUser.name} {selectedUser.surname}</strong></div><div><span>FECHA DE NACIMIENTO</span><strong>{selectedUser.birthDate}</strong></div><div><span>CORREO REGISTRADO</span><strong>{selectedUser.email}</strong></div><div><span>TELÉFONO REGISTRADO</span><strong>{selectedUser.phone}</strong></div><div><span>ÚLTIMO ACCESO</span><strong>{selectedUser.lastAccess}</strong></div><div><span>VERIFICACIÓN</span><strong className={selectedUser.identityVerified ? 'verified-text' : 'unverified-text'}>{selectedUser.identityVerified ? 'Identidad verificada' : 'Pendiente de verificar'}</strong></div></div></section>
 
               <AdminPhoto key={selectedUser.id} userId={selectedUser.id} token={adminToken || ''} />
