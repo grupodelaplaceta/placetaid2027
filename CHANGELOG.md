@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-31 · La cuenta Junior ya no la abre PlacetaID
+
+- PlacetaID solo identifica: al entrar un menor aprobado entrega a la aplicación autorizada los datos de su alta (DIP del tutor, nombre y nacimiento) y es Placeta Junior quien abre la cuenta en el banco. No hace falta clave del banco para dar altas.
+- `PLACETAONE_URL` y `PLACETAONE_API_KEY` quedan como opcionales, solo para las órdenes del tutor sobre el dinero (límites, bloqueo, amigos).
+
 ## 2026-12-26 · La letra del DIP
 
 - Los DIP nuevos terminan en la inicial del nombre, no del apellido. Los ya asignados no cambian.

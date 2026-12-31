@@ -21,6 +21,18 @@ export async function tutorsOf(minorId) {
   return [...new Set(data.map((row) => row.tutor_user_id))]
 }
 
+// Datos del alta aprobada: con ellos la aplicación abre la cuenta Junior en el banco. PlacetaID solo identifica.
+async function guardianship(minorId) {
+  const { data, error } = await supabase.from('plid_v27_parental_requests').select('tutor_user_id,name,surname,birth_date')
+    .eq('minor_user_id', minorId).eq('status', 'approved').order('created_at', { ascending: true }).limit(1)
+  if (error) throw error
+  const row = data?.[0]
+  if (!row) return null
+  const tutor = await supabase.from('solicitantes').select('dip').eq('id', row.tutor_user_id).maybeSingle()
+  if (tutor.error) throw tutor.error
+  return tutor.data ? { tutorDip: tutor.data.dip, fullName: `${row.name} ${row.surname}`, birthDate: row.birth_date } : null
+}
+
 // El aparato de confianza deja de valer si cambia la contraseña del menor.
 async function credentialMark(userId) {
   const { data, error } = await supabase.from('plid_v27_legacy_credentials').select('password_hash').eq('user_id', userId).maybeSingle()
@@ -111,7 +123,7 @@ export function createJuniorLoginRoutes({ fail, handleDbError, calculateAge, use
     const user = used && await person('id', request.user_id)
     if (!user || !await active(user)) return null
     await supabase.from('plid_v27_audit').insert({ actor_user_id: user.id, target_user_id: user.id, app_id: request.app_id, event_type: 'identity_authenticated', details: { method: 'junior' } })
-    return { stage: 'complete', dip: user.dip, name: String(user.nombre_real || '').split(' ')[0], trustToken: await createTrustToken(user.id) }
+    return { stage: 'complete', dip: user.dip, name: String(user.nombre_real || '').split(' ')[0], trustToken: await createTrustToken(user.id), guardianship: await guardianship(user.id) }
   }
   async function current(req, res, app) {
     const id = String(req.body?.requestId || '')
