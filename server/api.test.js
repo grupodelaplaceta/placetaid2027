@@ -260,7 +260,7 @@ test('Placeta Junior abre la sesión del menor desde su pantalla, con la confirm
   const secret = 'JBSWY3DPEHPK3PXP'
   db.tables.solicitantes.push({ id: 2, dip: '87654321X', nombre_real: 'Pau Ríos', fecha_nacimiento: '2018-05-01', rol: 'visitante', estado: 'activo', lista_negra: 0 })
   db.tables.plid_v27_legacy_credentials.push({ user_id: 2, password_hash: await bcrypt.hash(PASSWORD, 4) })
-  db.tables.plid_v27_parental_requests = [{ tutor_user_id: 1, minor_user_id: 2, name: 'Pau', status: 'approved' }]
+  db.tables.plid_v27_parental_requests = [{ tutor_user_id: 1, minor_user_id: 2, name: 'Pau', surname: 'Ríos', birth_date: '2018-05-01', status: 'approved' }]
   db.tables.plid_v27_authenticators = [{ user_id: 1, enabled: true, secret_encrypted: encryptSecret(secret) }]
   const client = { client_id: 'plid27_test', client_secret: 'secreto' }
   const post = (path, body) => call(`/public/junior/${path}`, { method: 'POST', body: { ...client, ...body } })
@@ -276,6 +276,7 @@ test('Placeta Junior abre la sesión del menor desde su pantalla, con la confirm
   assert.equal((await post('tutor-code', { ...ticket, code: totpNow(secret) })).body.stage, 'approved')
   const done = (await post('status', ticket)).body
   assert.deepEqual([done.stage, done.dip, done.name], ['complete', '87654321X', 'Pau'])
+  assert.deepEqual(done.guardianship, { tutorDip: DIP, fullName: 'Pau Ríos', birthDate: '2018-05-01' })
   assert.equal((await post('status', ticket)).status, 410, 'un solo uso')
   assert.equal((await enter({ trustToken: done.trustToken })).body.stage, 'complete')
   process.env.PLACETAID_V27_PARENTAL_APPS = ''
