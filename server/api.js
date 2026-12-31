@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { supabase, supabaseReady } from './supabase.js'
 import { createPollToken, createRandomToken, decryptSecret, encryptSecret, getSecurityConfiguration, hashToken, isValidDip, normalizeDip, secureEquals, signSession, verifyPollToken, verifySession, verifyTotp, createIdentityProof, readIdentityProof } from './security.js'
-import { buildClaims, consentFields, describeDisclosure, parseScopes, PROTECTED_FIELDS, requiredFields, SHAREABLE_FIELDS, scopeMode } from './disclosure.js'
+import { birthDateOf, buildClaims, consentFields, describeDisclosure, parseScopes, PROTECTED_FIELDS, requiredFields, SHAREABLE_FIELDS, scopeMode } from './disclosure.js'
 import {
   buildPasswordResetUrl,
   createPasswordResetExpiry,
@@ -18,7 +18,7 @@ import { createMobileRoutes, recordEvent, tooManyFailures } from './mobile.js'
 import { pushToUser } from './push.js'
 import { createElectionRoutes } from './elections.js'
 import { createPhotoRoutes } from './photos.js'
-import { createRegistrationRoutes } from './registration.js'
+import { ageOn, createRegistrationRoutes } from './registration.js'
 import { createMailRoutes } from './correo/rutas.js'
 import { createParentalRoutes } from './parental.js'
 import { createJuniorLoginRoutes, createTrustToken, decideByTutor, isTrusted, notifyTutors, tutorsOf } from './junior-login.js'
@@ -142,7 +142,8 @@ function calculateAge(user) {
       return today.getFullYear() - birth.getFullYear() - (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate()) ? 1 : 0)
     }
   }
-  return Number.isFinite(Number(user.edad)) ? Number(user.edad) : null
+  // La columna `edad` vale 0 por defecto: sin fecha de nacimiento, 0 significa «edad desconocida», no «recién nacido».
+  return Number(user.edad) > 0 ? Number(user.edad) : null
 }
 
 function userStatus(user, controls) {
@@ -1451,6 +1452,10 @@ async function completeAuthorizedRequest(request, res) {
     if (overrideError) throw overrideError
     if (override?.decision === 'deny' || !app.allowed_roles.includes(user.rol) || (Array.isArray(roles) && !roles.includes(user.rol)) || (age !== null && age < requiredAge)) return { stage: 'denied', reason: 'ACCESS_POLICY', login_correct: false }
     if (status === 'restricted') return { stage: 'denied', reason: 'ACCOUNT_RESTRICTED', login_correct: false }
+    // Se pide la fecha a quien no la tiene si la aplicación la exige o si hay edad mínima y no se conoce la edad.
+    if (!birthDateOf(user) && (scopeMode(app.scopes, 'birthDate') === 'required' || (age === null && requiredAge > 0))) {
+      return { stage: 'birth_date_required', requestId: request.id, pollToken: createPollToken(request.id), app: { id: app.id, name: app.name } }
+    }
 
     const protectedFields = consentFields(app.scopes)
     if (protectedFields.length) {
@@ -1563,8 +1568,8 @@ api.post('/public/identity-proof/verify', exchangeLimiter, async (req, res) => {
     if (controlsError) throw controlsError
     if (app?.status !== 'authorized' || !user || Number(user.lista_negra) === 1 || !['activo', 'active', ''].includes(String(user.estado || '').toLowerCase()) || (controls?.status || 'active') !== 'active') return invalid()
     // La fecha de PlacetaID es la oficial para los servicios del Grupo (AAAA-MM-DD). Sin ella no se envía el campo.
-    const birthDate = String(user.fecha_nacimiento || '').slice(0, 10)
-    res.json({ ok: true, dip: normalizeDip(user.dip), ...(/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? { birthDate } : {}) })
+    const birthDate = birthDateOf(user)
+    res.json({ ok: true, dip: normalizeDip(user.dip), ...(birthDate ? { birthDate } : {}) })
   } catch (error) { handleDbError(res, error) }
 })
 
@@ -1767,6 +1772,33 @@ api.post('/public/accept-legal', async (req, res) => {
     const rows = ['terms', 'privacy'].map((document_type) => ({ user_id: request.user_id, document_type, version: 'v27-2026-10' }))
     const { error: acceptError } = await supabase.from('plid_v27_legal_acceptances').upsert(rows, { onConflict: 'user_id,document_type,version', ignoreDuplicates: true })
     if (acceptError) throw acceptError
+    res.json(await completeAuthorizedRequest(request, res))
+  } catch (error) { handleDbError(res, error) }
+})
+
+// El titular registra su fecha de nacimiento durante un acceso ya autenticado. Solo una vez: después la corrige Administración.
+api.post('/public/birth-date', async (req, res) => {
+  const requestId = String(req.body?.requestId || '')
+  const birthDate = String(req.body?.birthDate || '')
+  const age = ageOn(birthDate)
+  if (!requestId || age === null) return fail(res, 400, 'INVALID_BIRTH_DATE', 'La fecha de nacimiento no es válida.')
+  if (!requirePollToken(req, res, requestId)) return
+  try {
+    const { data: request, error } = await supabase.from('plid_v27_auth_requests').select('*').eq('id', requestId).maybeSingle()
+    if (error) throw error
+    if (!request || request.status !== 'authorized' || Date.parse(request.expires_at) <= Date.now()) return fail(res, 410, 'REQUEST_EXPIRED', 'La solicitud de acceso ha caducado.')
+    const user = await getUserById(request.user_id)
+    if (!user) return fail(res, 404, 'USER_NOT_FOUND', 'No se encontró la identidad.')
+    if (user.fecha_nacimiento) return fail(res, 409, 'BIRTH_DATE_ALREADY_SET', 'Tu fecha de nacimiento ya está registrada. Si es incorrecta, habla con Administración.')
+    // Quien consta como menor no puede hacerse adulto declarando otra fecha.
+    const knownAge = calculateAge(user)
+    if (knownAge !== null && knownAge < ADULT_AGE && age >= ADULT_AGE) return fail(res, 409, 'BIRTH_DATE_MISMATCH', 'La fecha no coincide con la edad registrada. Habla con Administración.')
+    const { data: saved, error: saveError } = await supabase.from('solicitantes').update({ fecha_nacimiento: birthDate, edad: age })
+      .eq('id', user.id).is('fecha_nacimiento', null).select('id').maybeSingle()
+    if (saveError) throw saveError
+    if (!saved) return fail(res, 409, 'BIRTH_DATE_ALREADY_SET', 'Tu fecha de nacimiento ya está registrada. Si es incorrecta, habla con Administración.')
+    const { error: auditError } = await supabase.from('plid_v27_audit').insert({ actor_user_id: user.id, target_user_id: user.id, app_id: request.app_id, event_type: 'birth_date_registered', details: { source: 'holder' } })
+    if (auditError) console.error('[PlacetaID API] Fecha de nacimiento guardada sin auditoría:', auditError.message)
     res.json(await completeAuthorizedRequest(request, res))
   } catch (error) { handleDbError(res, error) }
 })

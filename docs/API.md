@@ -13,6 +13,7 @@ Base: `/api`. Cuerpos en JSON. Errores de v27: `{ "error": "CODIGO", "message": 
 | `POST /public/authenticate` | `requestId` + TOTP | Código del Autentificador | 8 |
 | `GET /public/auth-requests/:id` | `pollToken` | Consulta y completa la solicitud | — |
 | `POST /public/accept-legal` | `pollToken` | Acepta términos y privacidad | — |
+| `POST /public/birth-date` | `pollToken` | Registra la fecha de nacimiento (`birthDate`, AAAA-MM-DD) de quien no la tiene. Solo una vez | — |
 | `POST /public/consents` | `pollToken` | Decide sobre un dato «Si acepta» | — |
 | `POST /public/exchange` | `client_id` + `client_secret` | Canjea el código por las claims | 60 fallos |
 
@@ -29,7 +30,7 @@ Se envía en la cabecera `X-PLID-Poll-Token`. Solo lo recibe quien inició la so
 
 ### Etapas de respuesta
 
-`waiting`, `legal_required`, `consent_required` (con `fields`), `complete` (con `redirectUrl`) y `denied` (con `reason`).
+`waiting`, `legal_required`, `birth_date_required`, `consent_required` (con `fields`), `complete` (con `redirectUrl`) y `denied` (con `reason`).
 
 ## Titular con sesión (cookie `plid_v27`)
 
@@ -62,7 +63,7 @@ Se envía en la cabecera `X-PLID-Poll-Token`. Solo lo recibe quien inició la so
 | `PATCH /admin/users/:id` · `/personal-data` · `/access/:appId` | Estado, datos y bloqueo por aplicación |
 | `POST /admin/users/:id/revoke-sessions` · `/password-reset-link` | Sesiones y recuperación |
 
-`scopes` admite `dip`, `email`, `phone`, `photo`, `identityVerified` con `true`/`false`; `dip` admite además `"required"`. Se guarda el objeto completo: lo omitido queda en `false`.
+`scopes` admite `dip`, `email`, `birthDate`, `phone`, `photo`, `identityVerified` con `true`/`false`; `dip` y `birthDate` admiten además `"required"`. Con `birthDate`, el canje incluye `birth_date` (AAAA-MM-DD); si es obligatoria y no consta, la pasarela la pide antes de seguir. Se guarda el objeto completo: lo omitido queda en `false`.
 
 ## Interno y compatibilidad
 

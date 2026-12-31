@@ -10,10 +10,18 @@
  * Es el único sitio donde se interpretan esos valores en el servidor.
  */
 export const BASE_FIELDS = ['login_correct', 'over_16', 'over_18', 'name', 'surname']
-export const SHAREABLE_FIELDS = ['dip', 'email', 'identityVerified']
+export const SHAREABLE_FIELDS = ['dip', 'email', 'birthDate', 'identityVerified']
 export const UNAVAILABLE_FIELDS = ['phone', 'photo']
 export const PROTECTED_FIELDS = [...SHAREABLE_FIELDS, ...UNAVAILABLE_FIELDS]
-export const REQUIRABLE_FIELDS = ['dip']
+export const REQUIRABLE_FIELDS = ['dip', 'birthDate']
+
+/** Fecha de nacimiento guardada, en AAAA-MM-DD. null si falta o no es una fecha real. */
+export function birthDateOf(user) {
+  const value = String(user?.fecha_nacimiento || '').slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null
+}
 
 /** @returns {'never' | 'consent' | 'required'} */
 export function scopeMode(scopes, field) {
@@ -70,6 +78,7 @@ export function buildClaims({ user, age, scopes, granted, identityVerified }) {
     surname: nameParts.slice(1).join(' '),
     ...(allowed('dip') ? { dip: user.dip } : {}),
     ...(allowed('email') ? { email: user.email } : {}),
+    ...(allowed('birthDate') && birthDateOf(user) ? { birth_date: birthDateOf(user) } : {}),
     ...(allowed('identityVerified') && identityVerified ? { identity_verified: true } : {}),
   }
 }
