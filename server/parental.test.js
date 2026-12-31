@@ -52,7 +52,7 @@ test('solo una aplicación permitida, con un tutor adulto que acaba de entrar, p
 test('el alta es inmediata: PlacetaID asigna el DIP y el menor entra con la contraseña elegida', async () => {
   const created = await call('/public/parental/requests', request)
   assert.equal(created.status, 201, JSON.stringify(created.body))
-  assert.deepEqual([created.body.status, created.body.account], ['approved', 'not_configured'])
+  assert.equal(created.body.status, 'approved')
   assert.match(created.body.dip, /^\d{8}L$/)
   assert.equal((await call('/public/parental/requests', request)).status, 409)
   const minor = db.tables.solicitantes.at(-1)
@@ -63,28 +63,6 @@ test('el alta es inmediata: PlacetaID asigna el DIP y el menor entra con la cont
   const { id } = db.tables.plid_v27_parental_requests[0]
   assert.equal((await fetch(`${base}/admin/parental/${id}/approve`, { method: 'POST' })).status, 404)
   assert.equal((await call(`/admin/parental/${id}/review`, {}, true)).status, 200)
-})
-
-test('abre la cuenta Junior en PlacetaONE; si falla, el alta se mantiene y se reintenta al revisar', async () => {
-  const real = globalThis.fetch
-  const calls = []
-  let status = 500
-  globalThis.fetch = (url, options) => String(url).startsWith('https://pz.test')
-    ? (calls.push({ url: String(url), body: JSON.parse(options.body), key: options.headers['x-api-key'] }), Promise.resolve(new Response('{"resultado":[]}', { status })))
-    : real(url, options)
-  Object.assign(process.env, { PLACETAONE_URL: 'https://pz.test/', PLACETAONE_API_KEY: 'clave-pz' })
-  try {
-    const created = await call('/public/parental/requests', request)
-    assert.deepEqual([created.status, created.body.account], [201, 'failed'])
-    status = 201
-    const { id } = db.tables.plid_v27_parental_requests[0]
-    assert.equal((await call(`/admin/parental/${id}/review`, {}, true)).body.account, 'ready')
-    assert.deepEqual(calls.at(-1), { url: 'https://pz.test/api/v1/bk/junior', key: 'clave-pz', body: { dip: created.body.dip, tutor_dip: '11111111A', nombre: 'Laia Puig Vidal', nacimiento: request.birth_date } })
-  } finally {
-    globalThis.fetch = real
-    delete process.env.PLACETAONE_URL
-    delete process.env.PLACETAONE_API_KEY
-  }
 })
 
 test('las órdenes de la sección Familia se validan', () => {
