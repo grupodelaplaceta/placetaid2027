@@ -281,3 +281,56 @@ test('Placeta Junior abre la sesión del menor desde su pantalla, con la confirm
   process.env.PLACETAID_V27_PARENTAL_APPS = ''
   assert.equal((await enter()).status, 403)
 })
+
+const saveBirthDate = (step, birthDate, token = step.pollToken) => call('/public/birth-date', { method: 'POST', headers: { 'X-PLID-Poll-Token': token }, body: { requestId: step.requestId, birthDate } })
+
+test('fecha de nacimiento obligatoria: se entrega en el canje', async () => {
+  setScopes({ dip: 'required', birthDate: 'required' })
+  const result = await login()
+  assert.equal(result.body.stage, 'complete')
+  assert.equal((await exchange(result.body.redirectUrl)).body.claims.birth_date, '1990-01-01')
+})
+
+test('sin autorización, el canje no lleva la fecha de nacimiento', async () => {
+  assert.equal('birth_date' in (await exchange((await login()).body.redirectUrl)).body.claims, false)
+})
+
+test('sin fecha guardada se pide antes de seguir, y solo una vez', async () => {
+  setScopes({ dip: 'required', birthDate: 'required' })
+  Object.assign(db.tables.solicitantes[0], { fecha_nacimiento: null, edad: 0 }) // 0 es el valor por defecto de la columna
+  const step = (await login()).body
+  assert.equal(step.stage, 'birth_date_required')
+  assert.equal((await saveBirthDate(step, '1990-01-01', 'otro')).status, 401)
+  for (const bad of ['', '1990-02-30', '2999-01-01', '01/01/1990']) assert.equal((await saveBirthDate(step, bad)).status, 400)
+  const done = await saveBirthDate(step, '1990-01-01')
+  assert.equal(done.body.stage, 'complete')
+  const { claims } = (await exchange(done.body.redirectUrl)).body
+  assert.deepEqual([claims.birth_date, claims.over_18], ['1990-01-01', true])
+  assert.ok(db.tables.solicitantes[0].edad >= 36)
+  assert.ok(db.tables.plid_v27_audit.some((row) => row.event_type === 'birth_date_registered' && !JSON.stringify(row).includes('1990')))
+  assert.equal((await login()).body.stage, 'complete')
+})
+
+test('la fecha guardada no se puede cambiar desde la pasarela', async () => {
+  setScopes({ dip: true })
+  const step = (await login()).body
+  assert.equal(step.stage, 'consent_required')
+  assert.equal((await saveBirthDate(step, '1980-01-01')).body.error, 'BIRTH_DATE_ALREADY_SET')
+  assert.equal(db.tables.solicitantes[0].fecha_nacimiento, '1990-01-01')
+})
+
+test('quien consta como menor no puede declararse adulto', async () => {
+  setScopes({ dip: 'required', birthDate: 'required' })
+  Object.assign(db.tables.solicitantes[0], { fecha_nacimiento: null, edad: 14 })
+  const step = (await login()).body
+  assert.equal((await saveBirthDate(step, '1990-01-01')).body.error, 'BIRTH_DATE_MISMATCH')
+})
+
+test('una aplicación con edad mínima pide la fecha a quien no la tiene y aplica el límite', async () => {
+  db.tables.plid_v27_integrations[0].min_age = 16
+  Object.assign(db.tables.solicitantes[0], { fecha_nacimiento: null, edad: 0 })
+  const step = (await login()).body
+  assert.equal(step.stage, 'birth_date_required')
+  const result = await saveBirthDate(step, `${new Date().getUTCFullYear() - 10}-01-01`)
+  assert.deepEqual([result.body.stage, result.body.reason], ['denied', 'ACCESS_POLICY'])
+})

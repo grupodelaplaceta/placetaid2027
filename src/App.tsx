@@ -54,11 +54,11 @@ type Role = 'administrador' | 'miembro' | 'entidad' | 'visitante'
 type IntegrationStatus = 'authorized' | 'disabled' | 'pending'
 type AgeLimit = 0 | 16 | 18
 type View = 'home' | 'register' | 'applications' | 'users' | 'permissions' | 'gateway' | 'myPermissions' | 'simulator' | 'activity' | 'resetPassword' | 'elections' | 'adminElections' | 'adminParental'
-type ProtectedField = 'dip' | 'email' | 'phone' | 'photo' | 'identityVerified'
+type ProtectedField = 'dip' | 'email' | 'birthDate' | 'phone' | 'photo' | 'identityVerified'
 type ScopeValue = boolean | 'required'
 type UserStatus = 'active' | 'pending' | 'restricted' | 'suspended' | 'closed'
 type ConsentStatus = 'pending' | 'granted' | 'denied' | 'revoked'
-type GatewayStage = 'entry' | 'password' | 'detected' | 'tutor' | 'legal' | 'consent' | 'authenticated'
+type GatewayStage = 'entry' | 'password' | 'detected' | 'tutor' | 'legal' | 'birthDate' | 'consent' | 'authenticated'
 type LegalDocument = 'terms' | 'privacy'
 type GatewayMethod = 'mobile' | 'authenticator' | 'desktop' | 'password'
 type LoginTheme = 'choose' | 'id' | 'junior'
@@ -165,7 +165,7 @@ const initialIntegrations: Integration[] = [
   {
     id: 'banco', clientId: '79d7087aa027fac0250e832c4b5d39b2', name: 'Banco de La Placeta', category: 'Finanzas', initials: 'BL', color: 'green', status: 'authorized', minAge: 0,
     roles: ['administrador', 'miembro', 'entidad'],
-    scopes: { dip: false, email: true, phone: false, photo: false, identityVerified: true }, updated: 'Hoy, 10:24',
+    scopes: { dip: false, email: true, birthDate: false, phone: false, photo: false, identityVerified: true }, updated: 'Hoy, 10:24',
     services: [
       { id: 'general', name: 'Acceso general', description: 'Inicio de sesión en el portal', enabled: true, minAge: 0, roles: ['administrador', 'miembro', 'entidad'] },
       { id: 'cuentas', name: 'Consulta de cuentas', description: 'Posición y movimientos', enabled: true, minAge: 16, roles: ['administrador', 'miembro', 'entidad'] },
@@ -175,7 +175,7 @@ const initialIntegrations: Integration[] = [
   },
   {
     id: 'rsp', clientId: 'eaf341d5a71b9a3bfc01d0fc8c31ea01', name: 'RSP', category: 'Administración', initials: 'RS', color: 'coral', status: 'authorized', minAge: 16,
-    roles: ['administrador', 'miembro'], scopes: { dip: false, email: true, phone: false, photo: false, identityVerified: true }, updated: 'Ayer, 16:08',
+    roles: ['administrador', 'miembro'], scopes: { dip: false, email: true, birthDate: false, phone: false, photo: false, identityVerified: true }, updated: 'Ayer, 16:08',
     services: [
       { id: 'panel', name: 'Panel de servicios', description: 'Acceso al panel de administración', enabled: true, minAge: 16, roles: ['administrador'] },
       { id: 'expedientes', name: 'Expedientes', description: 'Consulta de expedientes propios', enabled: true, minAge: 16, roles: ['administrador', 'miembro'] },
@@ -184,7 +184,7 @@ const initialIntegrations: Integration[] = [
   },
   {
     id: 'joven', clientId: 'placetajoven-web', name: 'Placeta Joven', category: 'Comunidad', initials: 'PJ', color: 'orange', status: 'authorized', minAge: 16,
-    roles: ['miembro'], scopes: { dip: false, email: true, phone: false, photo: true, identityVerified: false }, updated: '28 oct 2026',
+    roles: ['miembro'], scopes: { dip: false, email: true, birthDate: false, phone: false, photo: true, identityVerified: false }, updated: '28 oct 2026',
     services: [
       { id: 'ventajas', name: 'Ventajas', description: 'Catálogo de descuentos', enabled: true, minAge: 16, roles: ['miembro'] },
       { id: 'eventos', name: 'Eventos', description: 'Inscripción a actividades', enabled: true, minAge: 16, roles: ['miembro'] },
@@ -193,7 +193,7 @@ const initialIntegrations: Integration[] = [
   },
   {
     id: 'crm', clientId: 'ccb611655030bdadf7218418dc195dcb', name: 'CRM Grupo Placeta', category: 'Administración', initials: 'CR', color: 'blue', status: 'authorized', minAge: 18,
-    roles: ['administrador', 'entidad'], scopes: { dip: false, email: true, phone: true, photo: false, identityVerified: true }, updated: '24 oct 2026',
+    roles: ['administrador', 'entidad'], scopes: { dip: false, email: true, birthDate: false, phone: true, photo: false, identityVerified: true }, updated: '24 oct 2026',
     services: [
       { id: 'contactos', name: 'Contactos', description: 'Gestión de contactos', enabled: true, minAge: 18, roles: ['administrador', 'entidad'] },
       { id: 'informes', name: 'Informes', description: 'Informes internos', enabled: true, minAge: 18, roles: ['administrador'] },
@@ -201,7 +201,7 @@ const initialIntegrations: Integration[] = [
   },
   {
     id: 'voley', clientId: 'voley-club', name: 'Voley Club La Placeta', category: 'Deporte', initials: 'VC', color: 'pink', status: 'authorized', minAge: 0,
-    roles: ['miembro', 'visitante'], scopes: { dip: false, email: false, phone: false, photo: false, identityVerified: false }, updated: '20 oct 2026',
+    roles: ['miembro', 'visitante'], scopes: { dip: false, email: false, birthDate: false, phone: false, photo: false, identityVerified: false }, updated: '20 oct 2026',
     services: [
       { id: 'area-jugador', name: 'Área del jugador', description: 'Perfil y calendario deportivo', enabled: true, minAge: 0, roles: ['miembro', 'visitante'] },
       { id: 'competicion', name: 'Competición', description: 'Inscripción a competiciones', enabled: true, minAge: 16, roles: ['miembro'] },
@@ -209,7 +209,7 @@ const initialIntegrations: Integration[] = [
   },
   {
     id: 'bop', clientId: 'bop-web', name: 'Boletín Oficial (BOP)', category: 'Publicación', initials: 'BO', color: 'slate', status: 'pending', minAge: 0,
-    roles: ['administrador', 'miembro'], scopes: { dip: false, email: false, phone: false, photo: false, identityVerified: false }, updated: 'Solicitud · 19 oct 2026',
+    roles: ['administrador', 'miembro'], scopes: { dip: false, email: false, birthDate: false, phone: false, photo: false, identityVerified: false }, updated: 'Solicitud · 19 oct 2026',
     services: [{ id: 'lectura', name: 'Consulta de boletines', description: 'Acceso al archivo público', enabled: true, minAge: 0, roles: ['administrador', 'miembro'] }],
   },
 ]
@@ -321,7 +321,7 @@ function authMethod(user: ManagedUser) {
 }
 
 function protectedFieldLabel(field: ProtectedField) {
-  return { dip: 'DIP', email: 'Correo electrónico', phone: 'Número de teléfono', photo: 'Fotografía de perfil', identityVerified: 'Identidad verificada' }[field]
+  return { dip: 'DIP', email: 'Correo electrónico', birthDate: 'Fecha de nacimiento', phone: 'Número de teléfono', photo: 'Fotografía de perfil', identityVerified: 'Identidad verificada' }[field]
 }
 
 function gatewayClaimLabel(field: string) {
@@ -331,6 +331,7 @@ function gatewayClaimLabel(field: string) {
     over_18: 'Indicador: mayor de 18',
     name: 'Nombre',
     surname: 'Apellidos',
+    birth_date: 'Fecha de nacimiento',
     identity_verified: 'Identidad verificada',
     identityVerified: 'Identidad verificada',
   }
@@ -440,6 +441,7 @@ function App() {
   const [simAge, setSimAge] = useState(() => calculateAge(initialUsers[0].birthDate))
   const [simRole, setSimRole] = useState<Role>(initialUsers[0].role)
   const [gatewayDip, setGatewayDip] = useState('')
+  const [gatewayBirthDate, setGatewayBirthDate] = useState('')
   const [gatewayStage, setGatewayStage] = useState<GatewayStage>('entry')
   const [gatewayUser, setGatewayUser] = useState<ManagedUser | null>(null)
   const [gatewayError, setGatewayError] = useState('')
@@ -969,6 +971,12 @@ function App() {
       setGatewayError('')
       return
     }
+    if (payload.stage === 'birth_date_required') {
+      setGatewayBirthDate('')
+      setGatewayStage('birthDate')
+      setGatewayError('')
+      return
+    }
     if (payload.stage === 'consent_required') {
       setGatewayConsentFields(payload.fields ?? [])
       setGatewayStage('consent')
@@ -1364,6 +1372,33 @@ function App() {
     }
   }
 
+  async function submitGatewayBirthDate(event: FormEvent) {
+    event.preventDefault()
+    if (!gatewayRequestId || !gatewayBirthDate) {
+      setGatewayError('Escribe tu fecha de nacimiento.')
+      return
+    }
+    setGatewayBusy(true)
+    setGatewayError('')
+    try {
+      const response = await fetch('/api/public/birth-date', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...pollHeaders() },
+        body: JSON.stringify({ requestId: gatewayRequestId, birthDate: gatewayBirthDate }),
+      })
+      const payload: GatewayResponse = await response.json()
+      if (!response.ok) {
+        setGatewayError(payload.message || 'No se pudo guardar la fecha de nacimiento.')
+        return
+      }
+      await processGatewayResponse(payload)
+    } catch {
+      setGatewayError('No se pudo guardar la fecha de nacimiento.')
+    } finally {
+      setGatewayBusy(false)
+    }
+  }
+
   async function decideGatewayConsent(field: ProtectedField, decision: 'granted' | 'denied') {
     if (!gatewayRequestId) return
     setGatewayBusy(true)
@@ -1576,6 +1611,7 @@ function App() {
   const scopes: { id: ProtectedField; label: string; note: string }[] = [
     { id: 'dip', label: 'DIP', note: 'Identificador personal; con consentimiento u obligatorio' },
     { id: 'email', label: 'Correo electrónico', note: 'Requiere consentimiento individual' },
+    { id: 'birthDate', label: 'Fecha de nacimiento', note: 'Si es obligatoria, se pide a quien no la tenga' },
     { id: 'phone', label: 'Número de teléfono', note: 'No disponible en v27; no se transmite' },
     { id: 'photo', label: 'Fotografía de perfil', note: 'No disponible en v27; no se transmite' },
     { id: 'identityVerified', label: 'Identidad verificada', note: 'Solo resultado; el documento nunca se comparte' },
@@ -1665,6 +1701,20 @@ function App() {
     </div>
   }
 
+  function renderBirthDateStep() {
+    return <form className="lg-form" onSubmit={submitGatewayBirthDate}>
+      <h2 className="lg-h2">Registra tu fecha de nacimiento</h2>
+      <p className="lg-lead">{gatewayAppName || 'La aplicación'} la necesita para comprobar tu edad. Se guarda en PlacetaID y solo se pide una vez.</p>
+      <label className="lg-label" htmlFor="lg-birth-date">Fecha de nacimiento</label>
+      <input id="lg-birth-date" className="lg-input" type="date" autoComplete="bday" required min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={gatewayBirthDate} onChange={(event) => { setGatewayBirthDate(event.target.value); setGatewayError('') }} />
+      {renderLoginError()}
+      <div className="lg-actions">
+        <button type="submit" className="lg-btn" disabled={!gatewayBirthDate || gatewayBusy}>{gatewayBusy ? 'Guardando…' : 'Guardar y continuar'}<ArrowRight size={16} /></button>
+      </div>
+      <small className="lg-note">Revísala bien: después solo puede corregirla Administración.</small>
+    </form>
+  }
+
   function renderConsentStep() {
     return <div className="lg-form">
       <h2 className="lg-h2">Elige qué compartes</h2>
@@ -1703,6 +1753,7 @@ function App() {
 
   function renderIdStage() {
     if (gatewayStage === 'legal') return renderLegalStep()
+    if (gatewayStage === 'birthDate') return renderBirthDateStep()
     if (gatewayStage === 'consent') return renderConsentStep()
     if (gatewayStage === 'authenticated') return renderDoneStep()
     if (gatewayStage === 'password') {
@@ -1769,6 +1820,7 @@ function App() {
   function renderJuniorStage() {
     if (gatewayStage === 'tutor') return renderTutorStep()
     if (gatewayStage === 'legal') return renderLegalStep()
+    if (gatewayStage === 'birthDate') return renderBirthDateStep()
     if (gatewayStage === 'consent') return renderConsentStep()
     if (gatewayStage === 'authenticated') return renderDoneStep()
     // Sin una aplicación que pida el acceso, una cuenta Junior no tiene dónde entrar.
@@ -1836,7 +1888,7 @@ function App() {
       {!loginAuthed && !initialGatewayRequest.account ? <button type="button" className="lg-back" onClick={backToChooser}><ArrowLeft size={16} />Cambiar de cuenta</button> : <span />}
       <div className="lg-top-actions">{loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => setView('myPermissions')}>Mis permisos</button>}{loginAuthed && gatewayUser && <button type="button" className="lg-link" onClick={() => void logoutGatewayUser()}>Cerrar sesión</button>}{adminLink}</div>
     </header>
-    const stageIndex = gatewayStage === 'entry' ? 0 : gatewayStage === 'detected' || gatewayStage === 'password' ? 1 : gatewayStage === 'legal' || gatewayStage === 'consent' ? 2 : 3
+    const stageIndex = gatewayStage === 'entry' ? 0 : gatewayStage === 'detected' || gatewayStage === 'password' ? 1 : gatewayStage === 'legal' || gatewayStage === 'birthDate' || gatewayStage === 'consent' ? 2 : 3
     const wrapClass = `lg lg-themed ${junior ? 'lg-junior' : 'lg-id'} ${loginReveal ? 'lg-reveal' : ''}`
 
     if (junior) {
@@ -2069,7 +2121,7 @@ function App() {
                 <div className="policy-section data-section"><div className="policy-section-heading"><div><h3>Datos de la identidad</h3><p>Qué recibe la aplicación en cada acceso</p></div><UserRound size={16} /></div>
                   <div className="basic-data-list">{['Login correcto', 'Mayor de 16 / 18', 'Nombre y apellidos'].map((item) => <span key={item}><Check size={11} />{item}<small>Siempre</small></span>)}</div>
                   <div className="basic-data-caption">{selected.scopes.dip === 'required' ? 'DIP obligatorio: se envía en cada acceso sin pedir consentimiento. El titular lo ve anunciado antes de identificarse y queda registrado en auditoría.' : 'El DIP es un dato protegido. «Si acepta» lo envía solo con consentimiento del titular; «Obligatorio» lo envía siempre.'}</div>
-                  <div className="scope-list">{scopes.map((scope) => <div className={`scope-row ${scope.id === 'email' || scope.id === 'dip' ? 'scope-sensitive' : ''}`} key={scope.id}><span className="scope-copy"><strong>{scope.label}{(scope.id === 'email' || scope.id === 'dip') && <span className="sensitive-tag">PROTEGIDO</span>}</strong><small>{scope.note}</small></span>{isShareableConsentField(scope.id) ? <label className="data-policy-control"><span>Acceso</span><select aria-label={`Acceso a ${scope.label}`} value={scopeMode(selected.scopes[scope.id])} onChange={(event) => { const mode = event.target.value as ScopeMode; updateIntegration(selected.id, (item) => ({ ...item, scopes: { ...item.scopes, [scope.id]: mode === 'required' ? 'required' : mode === 'consent' }, updated: 'Ahora' })); addAudit('Política de dato protegido modificada', `${selected.name} · ${scope.label} · ${scopeModeLabels[mode]}`) }}><option value="never">{scopeModeLabels.never}</option><option value="consent">{scopeModeLabels.consent}</option>{scope.id === 'dip' && <option value="required">{scopeModeLabels.required}</option>}</select><ChevronDown size={11} /></label> : <span className="data-policy-unavailable">No disponible</span>}</div>)}</div>
+                  <div className="scope-list">{scopes.map((scope) => <div className={`scope-row ${scope.id === 'email' || scope.id === 'dip' || scope.id === 'birthDate' ? 'scope-sensitive' : ''}`} key={scope.id}><span className="scope-copy"><strong>{scope.label}{(scope.id === 'email' || scope.id === 'dip' || scope.id === 'birthDate') && <span className="sensitive-tag">PROTEGIDO</span>}</strong><small>{scope.note}</small></span>{isShareableConsentField(scope.id) ? <label className="data-policy-control"><span>Acceso</span><select aria-label={`Acceso a ${scope.label}`} value={scopeMode(selected.scopes[scope.id])} onChange={(event) => { const mode = event.target.value as ScopeMode; updateIntegration(selected.id, (item) => ({ ...item, scopes: { ...item.scopes, [scope.id]: mode === 'required' ? 'required' : mode === 'consent' }, updated: 'Ahora' })); addAudit('Política de dato protegido modificada', `${selected.name} · ${scope.label} · ${scopeModeLabels[mode]}`) }}><option value="never">{scopeModeLabels.never}</option><option value="consent">{scopeModeLabels.consent}</option>{(scope.id === 'dip' || scope.id === 'birthDate') && <option value="required">{scopeModeLabels.required}</option>}</select><ChevronDown size={11} /></label> : <span className="data-policy-unavailable">No disponible</span>}</div>)}</div>
                 </div>
                 <div className="policy-footer"><span><Shield size={14} />Modificado: {prettyDate(selected.updated)}</span><button onClick={() => { setView('simulator'); changeSimApp(selected.id) }}>Probar acceso <ArrowRight size={14} /></button></div>
               </aside>}
@@ -2132,7 +2184,7 @@ function App() {
             <label className="field-label" htmlFor="sim-service">Servicio solicitado</label><div className="select-control"><select id="sim-service" value={simServiceId} onChange={(event) => setSimServiceId(event.target.value)}>{(simApp?.services ?? []).map((service) => <option value={service.id} key={service.id}>{service.name}{service.enabled ? '' : ' · Desactivado'}</option>)}</select><ChevronDown size={14} /></div>
             <div className="sim-fields-row"><div><label className="field-label" htmlFor="sim-age">Edad</label><div className="select-control"><select id="sim-age" value={simAge} onChange={(event) => setSimAge(Number(event.target.value))}><option value={12}>12 años</option><option value={15}>15 años</option><option value={16}>16 años</option><option value={17}>17 años</option><option value={18}>18 años</option><option value={25}>25 años</option></select><ChevronDown size={14} /></div></div><div><label className="field-label" htmlFor="sim-role">Tipo de usuario</label><div className="select-control"><select id="sim-role" value={simRole} onChange={(event) => setSimRole(event.target.value as Role)}>{roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select><ChevronDown size={14} /></div></div></div>
             <div className="identity-preview"><span className="identity-preview-icon"><Fingerprint size={18} /></span><div><strong>{simIdentity?.name} {simIdentity?.surname}</strong><small>{simIdentity?.placeid} · {simAge} años</small></div><span className="verified-label"><BadgeCheck size={13} />{simIdentity?.identityVerified ? 'Verificada' : 'Pendiente'}</span></div>
-            <div className="sim-privacy-note"><LockKeyhole size={14} /><span>En una solicitud de acceso no se envía la fecha de nacimiento: solo los indicadores autorizados.</span></div>
+            <div className="sim-privacy-note"><LockKeyhole size={14} /><span>La fecha de nacimiento solo se envía a las aplicaciones que la tienen autorizada.</span></div>
           </section>
 
           <section className="simulator-result"><div className="result-topline"><span className="step-number">02</span><span className="result-label">DECISIÓN DE PLACETAID</span><span className="result-live"><i />EN TIEMPO REAL</span></div>
@@ -2210,7 +2262,7 @@ function App() {
       {newAppOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !creatingApp) setNewAppOpen(false) }}><form className="integration-modal" onSubmit={addIntegration}><div className="modal-topline"><span className="modal-icon"><Plus size={18} /></span><button type="button" className="icon-button" aria-label="Cerrar" onClick={() => setNewAppOpen(false)}><X size={17} /></button></div><h2>{newAppCredential ? 'Aplicación registrada' : 'Nueva integración'}</h2><p>{newAppCredential ? 'Las credenciales se muestran ahora una sola vez. Guárdalas en el backend seguro de tu aplicación.' : 'La solicitud se guardará en Supabase y recibirá un client_id real.'}</p>{newAppCredential ? <div className="created-credentials"><label className="field-label" htmlFor="created-client-id">Client ID</label><div className="credential-value"><code id="created-client-id">{newAppCredential.clientId}</code><button type="button" className="button-quiet" onClick={() => void copyCredential(newAppCredential.clientId)}>Copiar</button></div><label className="field-label" htmlFor="created-client-secret">Client secret · una sola vez</label><div className="credential-value"><code id="created-client-secret">{newAppCredential.clientSecret}</code><button type="button" className="button-quiet" onClick={() => void copyCredential(newAppCredential.clientSecret)}>Copiar</button></div>{newAppError && <p className="gateway-error" role="alert">{newAppError} Puedes cargar el logo desde la ficha de la aplicación.</p>}<div className="modal-info"><ShieldAlert size={15} /><span>No lo incluyas en JavaScript del navegador, repositorios ni URLs. Guárdalo como secreto del servidor. El acceso seguirá pendiente hasta que Administración lo autorice.</span></div><div className="modal-actions"><button className="button-primary" type="button" onClick={() => { setNewAppOpen(false); setNewAppCredential(null); setNewAppName(''); setNewAppDescription(''); setNewAppRedirectUri(''); setNewAppLogo(null); setNewAppError('') }}>He guardado las credenciales</button></div></div> : <><label className="field-label" htmlFor="new-app-name">Nombre de la aplicación</label><input className="modal-input" id="new-app-name" autoFocus maxLength={100} value={newAppName} onChange={(event) => setNewAppName(event.target.value)} placeholder="Ej. Portal de servicios" required /><label className="field-label" htmlFor="new-app-category">Categoría</label><input className="modal-input" id="new-app-category" maxLength={80} value={newAppCategory} onChange={(event) => setNewAppCategory(event.target.value)} placeholder="Ecosistema" /><label className="field-label" htmlFor="new-app-description">Descripción</label><input className="modal-input" id="new-app-description" maxLength={500} value={newAppDescription} onChange={(event) => setNewAppDescription(event.target.value)} placeholder="Qué ofrece esta aplicación" /><label className="app-logo-upload"><span>{newAppLogo ? <ImageIcon size={18} /> : <Plus size={18} />}</span><span><strong>{newAppLogo ? newAppLogo.name : 'Añadir logo de la aplicación'}</strong><small>PNG, JPEG o WebP · máximo 1 MB</small></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { setNewAppLogo(event.target.files?.[0] ?? null); event.currentTarget.value = '' }} /></label><label className="field-label" htmlFor="new-app-redirect">Redirect URI</label><input className="modal-input" id="new-app-redirect" type="url" value={newAppRedirectUri} onChange={(event) => setNewAppRedirectUri(event.target.value)} placeholder="https://app.ejemplo.org/placetaid/callback" required /><small className="field-help">Debe coincidir exactamente con el callback de tu aplicación. HTTPS obligatorio, salvo localhost en desarrollo.</small>{newAppError && <p className="gateway-error" role="alert">{newAppError}</p>}<div className="modal-info"><ShieldAlert size={15} /><span>Se crea un servicio general y la integración queda pendiente; solo podrá iniciar login después de autorizarla en el catálogo.</span></div><div className="modal-actions"><button className="button-quiet" type="button" onClick={() => setNewAppOpen(false)} disabled={creatingApp}>Cancelar</button><button className="button-primary" type="submit" disabled={creatingApp || !adminToken}><Plus size={15} />{creatingApp ? 'Creando en Supabase…' : 'Crear aplicación'}</button></div></>}</form></div>}
       {secretRotateTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !rotatingSecret) setSecretRotateTarget(null) }}><section className="integration-modal" role="dialog" aria-modal="true" aria-labelledby="rotate-secret-title"><div className="modal-topline"><span className="modal-icon"><KeyRound size={18} /></span><button type="button" className="icon-button" aria-label="Cerrar" disabled={rotatingSecret} onClick={() => setSecretRotateTarget(null)}><X size={17} /></button></div><h2 id="rotate-secret-title">Regenerar secreto</h2><p>Se creará una clave nueva para <strong>{secretRotateTarget.name}</strong>. El secreto actual dejará de funcionar inmediatamente; tendrás que actualizarlo en el servidor de la aplicación.</p>{rotateSecretError && <p className="gateway-error" role="alert">{rotateSecretError}</p>}<div className="modal-actions"><button className="button-quiet" type="button" disabled={rotatingSecret} onClick={() => setSecretRotateTarget(null)}>Cancelar</button><button className="button-primary" type="button" disabled={rotatingSecret || !adminToken} onClick={() => void rotateApplicationSecret()}><KeyRound size={14} />{rotatingSecret ? 'Regenerando…' : 'Regenerar secreto'}</button></div></section></div>}
       {rotatedCredential && <div className="modal-backdrop" role="presentation"><section className="integration-modal" role="dialog" aria-modal="true" aria-labelledby="rotated-secret-title"><div className="modal-topline"><span className="modal-icon"><KeyRound size={18} /></span><button type="button" className="icon-button" aria-label="Cerrar y borrar el secreto de la pantalla" onClick={() => setRotatedCredential(null)}><X size={17} /></button></div><h2 id="rotated-secret-title">Secreto nuevo generado</h2><p>Guárdalo ahora en las variables de entorno del servidor de <strong>{rotatedCredential.appName}</strong>. PlacetaID no podrá volver a mostrarlo.</p><div className="created-credentials"><label className="field-label" htmlFor="rotated-client-id">Client ID</label><div className="credential-value"><code id="rotated-client-id">{rotatedCredential.clientId}</code><button type="button" className="button-quiet" onClick={() => void copyCredential(rotatedCredential.clientId)}>Copiar</button></div><label className="field-label" htmlFor="rotated-client-secret">Client secret · una sola vez</label><div className="credential-value"><code id="rotated-client-secret">{rotatedCredential.clientSecret}</code><button type="button" className="button-quiet" onClick={() => void copyCredential(rotatedCredential.clientSecret)}>Copiar</button></div><div className="modal-info"><ShieldAlert size={15} /><span>Guarda este secreto como <code>PLACETAID_CLIENT_SECRET</code> en el backend. No lo pongas en código del navegador, repositorios ni URLs.</span></div>{rotatedCredential.auditWarning && <p className="gateway-error" role="alert">El secreto se regeneró, pero no se pudo guardar el evento de auditoría. Guarda el valor nuevo ahora.</p>}<div className="modal-actions"><button className="button-primary" type="button" onClick={() => setRotatedCredential(null)}>He guardado el secreto</button></div></div></section></div>}
-      {legalDocument && <div className="modal-backdrop legal-document-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLegalDocument(null) }}><section className="legal-document-modal" role="dialog" aria-modal="true" aria-labelledby="legal-document-title"><div className="consent-modal-top"><span className="consent-modal-icon">{legalDocument === 'terms' ? <ShieldCheck size={18} /> : <LockKeyhole size={18} />}</span><button className="icon-button" aria-label="Cerrar documento" onClick={() => setLegalDocument(null)}><X size={16} /></button></div><span className="eyebrow">PLACETAID v27 · {LEGAL_VERSION}</span><h2 id="legal-document-title">{legalDocument === 'terms' ? 'Términos y condiciones' : 'Política de privacidad'}</h2>{legalDocument === 'terms' ? <div className="legal-document-copy"><h3>Servicio y autenticación</h3><p>PlacetaID localiza la cuenta con el DIP y confirma la identidad mediante un método de autenticación previamente vinculado. El DIP por sí solo no permite iniciar sesión. El acceso a cada aplicación depende de sus reglas, del estado de la cuenta y de la aprobación del titular.</p><h3>Información compartida</h3><p>Antes de confirmar una solicitud, PlacetaID identifica la aplicación y el servicio solicitante e informa de los datos que se transmitirán. Se incluyen el resultado de autenticación, indicadores de edad y nombre y apellidos. Los datos protegidos solo se transmiten cuando la aplicación está autorizada y el titular presta consentimiento específico, salvo el DIP cuando Administración lo ha marcado como obligatorio para esa aplicación; en ese caso se anuncia antes de identificarte y se envía en cada acceso. Las contraseñas, códigos temporales y tokens de dispositivo no se entregan a la aplicación solicitante.</p><h3>Uso responsable y seguridad</h3><p>El titular debe mantener bajo su control sus dispositivos y códigos de autenticación y comunicar cualquier pérdida. No debe compartir códigos ni intentar acceder a cuentas ajenas. PlacetaID puede suspender temporalmente una cuenta o integración ante riesgos de seguridad o incumplimientos; las decisiones de acceso y seguridad pueden registrarse para prevenir fraude y resolver incidencias.</p><h3>Permisos y finalización</h3><p>El titular puede rechazar una solicitud de acceso y revisar o revocar los permisos de datos protegidos desde «Mis permisos» (un dato obligatorio no se puede revocar mientras se use esa aplicación). La revocación evita que se incluyan esos datos en nuevas respuestas de PlacetaID; no elimina copias que la aplicación receptora ya hubiera obtenido, por lo que las solicitudes de supresión de esas copias deben dirigirse también a dicha aplicación.</p></div> : <div className="legal-document-copy"><h3>Responsable y finalidad</h3><p>Responsable: Grupo de La Placeta. PlacetaID trata los datos de identidad para localizar la cuenta solicitada, autenticar al titular, calcular los indicadores de edad necesarios y aplicar las reglas de acceso de la aplicación y el servicio identificados en pantalla.</p><h3>Datos tratados y destinatarios</h3><p>Se utilizan el DIP para localizar la cuenta, los datos necesarios para verificar el método de autenticación, el nombre y apellidos y los indicadores «mayor de 16» y «mayor de 18». La aplicación y el servicio indicados en cada solicitud reciben la respuesta de autenticación y esos datos básicos. El DIP, correo electrónico y estado de identidad verificada son datos protegidos: solo se envían si la aplicación está autorizada para solicitarlos y el titular los permite expresamente. Excepción: Administración puede marcar el DIP como obligatorio para una aplicación concreta; entonces se envía en cada acceso sin pedir consentimiento, se anuncia antes de identificarte y queda registrado. Si no quieres compartirlo, no continúes con ese acceso. El teléfono y la fotografía no se comparten en este flujo. Las contraseñas, códigos temporales y tokens de dispositivo no se entregan a la aplicación solicitante. Los servicios del Grupo de La Placeta autorizados que verifican un comprobante de identidad de PlacetaID reciben además tu DIP y, si consta, tu fecha de nacimiento.</p><h3>Base, conservación y seguridad</h3><p>La autenticación se realiza para atender la solicitud iniciada por el titular y aplicar los controles de seguridad de la cuenta. El consentimiento es la base para compartir cada dato protegido, excepto el DIP marcado como obligatorio, que se comunica por ser requisito de acceso a la aplicación. Los registros de autenticación y seguridad se conservan mientras sean necesarios para proteger el servicio, investigar incidencias y cumplir obligaciones aplicables; los permisos se mantienen hasta su revocación o el cierre de la cuenta. Se aplican controles de acceso, cifrado de secretos de autenticación y auditoría de operaciones sensibles.</p><h3>Derechos y contacto</h3><p>Puedes solicitar acceso, rectificación, supresión, limitación u oposición al tratamiento, y retirar un consentimiento desde «Mis permisos» sin afectar a los tratamientos anteriores. Para ejercer otros derechos, contacta con Administración de La Placeta a través de sus canales oficiales. También puedes reclamar ante la autoridad de protección de datos competente. La revocación en PlacetaID no borra los datos que la aplicación receptora ya haya recibido; solicita su supresión directamente a esa aplicación.</p></div>}<button className="button-primary legal-document-close" onClick={() => setLegalDocument(null)}>Cerrar documento</button></section></div>}
+      {legalDocument && <div className="modal-backdrop legal-document-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLegalDocument(null) }}><section className="legal-document-modal" role="dialog" aria-modal="true" aria-labelledby="legal-document-title"><div className="consent-modal-top"><span className="consent-modal-icon">{legalDocument === 'terms' ? <ShieldCheck size={18} /> : <LockKeyhole size={18} />}</span><button className="icon-button" aria-label="Cerrar documento" onClick={() => setLegalDocument(null)}><X size={16} /></button></div><span className="eyebrow">PLACETAID v27 · {LEGAL_VERSION}</span><h2 id="legal-document-title">{legalDocument === 'terms' ? 'Términos y condiciones' : 'Política de privacidad'}</h2>{legalDocument === 'terms' ? <div className="legal-document-copy"><h3>Servicio y autenticación</h3><p>PlacetaID localiza la cuenta con el DIP y confirma la identidad mediante un método de autenticación previamente vinculado. El DIP por sí solo no permite iniciar sesión. El acceso a cada aplicación depende de sus reglas, del estado de la cuenta y de la aprobación del titular.</p><h3>Información compartida</h3><p>Antes de confirmar una solicitud, PlacetaID identifica la aplicación y el servicio solicitante e informa de los datos que se transmitirán. Se incluyen el resultado de autenticación, indicadores de edad y nombre y apellidos. Los datos protegidos solo se transmiten cuando la aplicación está autorizada y el titular presta consentimiento específico, salvo el DIP cuando Administración lo ha marcado como obligatorio para esa aplicación; en ese caso se anuncia antes de identificarte y se envía en cada acceso. Las contraseñas, códigos temporales y tokens de dispositivo no se entregan a la aplicación solicitante.</p><h3>Uso responsable y seguridad</h3><p>El titular debe mantener bajo su control sus dispositivos y códigos de autenticación y comunicar cualquier pérdida. No debe compartir códigos ni intentar acceder a cuentas ajenas. PlacetaID puede suspender temporalmente una cuenta o integración ante riesgos de seguridad o incumplimientos; las decisiones de acceso y seguridad pueden registrarse para prevenir fraude y resolver incidencias.</p><h3>Permisos y finalización</h3><p>El titular puede rechazar una solicitud de acceso y revisar o revocar los permisos de datos protegidos desde «Mis permisos» (un dato obligatorio no se puede revocar mientras se use esa aplicación). La revocación evita que se incluyan esos datos en nuevas respuestas de PlacetaID; no elimina copias que la aplicación receptora ya hubiera obtenido, por lo que las solicitudes de supresión de esas copias deben dirigirse también a dicha aplicación.</p></div> : <div className="legal-document-copy"><h3>Responsable y finalidad</h3><p>Responsable: Grupo de La Placeta. PlacetaID trata los datos de identidad para localizar la cuenta solicitada, autenticar al titular, calcular los indicadores de edad necesarios y aplicar las reglas de acceso de la aplicación y el servicio identificados en pantalla.</p><h3>Datos tratados y destinatarios</h3><p>Se utilizan el DIP para localizar la cuenta, los datos necesarios para verificar el método de autenticación, el nombre y apellidos y los indicadores «mayor de 16» y «mayor de 18». La aplicación y el servicio indicados en cada solicitud reciben la respuesta de autenticación y esos datos básicos. El DIP, el correo electrónico, la fecha de nacimiento y el estado de identidad verificada son datos protegidos: solo se envían si la aplicación está autorizada para solicitarlos y el titular los permite expresamente. Excepción: Administración puede marcar el DIP o la fecha de nacimiento como obligatorios para una aplicación concreta; entonces se envían en cada acceso sin pedir consentimiento, se anuncian antes de identificarte y queda registrado. Si no quieres compartirlos, no continúes con ese acceso. El teléfono y la fotografía no se comparten en este flujo. Las contraseñas, códigos temporales y tokens de dispositivo no se entregan a la aplicación solicitante. Los servicios del Grupo de La Placeta autorizados que verifican un comprobante de identidad de PlacetaID reciben además tu DIP y, si consta, tu fecha de nacimiento.</p><h3>Base, conservación y seguridad</h3><p>La autenticación se realiza para atender la solicitud iniciada por el titular y aplicar los controles de seguridad de la cuenta. El consentimiento es la base para compartir cada dato protegido, excepto el DIP o la fecha de nacimiento marcados como obligatorios, que se comunican por ser requisito de acceso a la aplicación. Los registros de autenticación y seguridad se conservan mientras sean necesarios para proteger el servicio, investigar incidencias y cumplir obligaciones aplicables; los permisos se mantienen hasta su revocación o el cierre de la cuenta. Se aplican controles de acceso, cifrado de secretos de autenticación y auditoría de operaciones sensibles.</p><h3>Derechos y contacto</h3><p>Puedes solicitar acceso, rectificación, supresión, limitación u oposición al tratamiento, y retirar un consentimiento desde «Mis permisos» sin afectar a los tratamientos anteriores. Para ejercer otros derechos, contacta con Administración de La Placeta a través de sus canales oficiales. También puedes reclamar ante la autoridad de protección de datos competente. La revocación en PlacetaID no borra los datos que la aplicación receptora ya haya recibido; solicita su supresión directamente a esa aplicación.</p></div>}<button className="button-primary legal-document-close" onClick={() => setLegalDocument(null)}>Cerrar documento</button></section></div>}
       {planInfoOpen && <div className="plan-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPlanInfoOpen(false) }}><section className="plan-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-dialog-title"><div className="plan-dialog-top"><span>PLAN 2027 <i>·</i> ÁMBITO 25</span><button className="icon-button" aria-label="Cerrar detalle del Plan 2027" onClick={() => setPlanInfoOpen(false)}><X size={16} /></button></div><h2 id="plan-dialog-title">Fomento de la transformación digital</h2><p>Impulso de la modernización tecnológica de organizaciones, proyectos y servicios.</p><div className="plan-transition"><span>PlacetaID v27</span><strong>En transición desde 2026</strong></div><button className="button-primary" onClick={() => setPlanInfoOpen(false)}>Cerrar</button></section></div>}
       {toast && <div className="toast" role="status"><Check size={15} />{toast}</div>}
     </div>

@@ -19,12 +19,13 @@ test('«nunca» prevalece sobre un consentimiento antiguo', () => {
   assert.equal('dip' in claims(undefined, ['dip']), false)
 })
 
-test('solo el DIP admite el modo obligatorio', () => {
+test('solo el DIP y la fecha de nacimiento admiten el modo obligatorio', () => {
   assert.equal(scopeMode({ email: 'required' }, 'email'), 'never')
   assert.equal(parseScopes({ email: 'required' }), null)
   assert.equal(parseScopes({ dip: 'si' }), null)
   assert.equal(parseScopes({ otro: true }), null)
   assert.equal(parseScopes({ dip: 'required' }).dip, 'required')
+  assert.equal(parseScopes({ birthDate: 'required' }).birthDate, 'required')
 })
 
 test('la pasarela separa lo obligatorio de lo opcional', () => {
@@ -32,4 +33,13 @@ test('la pasarela separa lo obligatorio de lo opcional', () => {
   assert.deepEqual(disclosure.required, ['dip'])
   assert.deepEqual(disclosure.optional, ['email'])
   assert.deepEqual(disclosure.unavailable, ['phone'])
+})
+
+test('la fecha de nacimiento solo sale si la integración la tiene autorizada y consta', () => {
+  const build = (fecha_nacimiento, scopes, granted = []) => buildClaims({ user: { ...user, fecha_nacimiento }, age: 17, scopes, granted: new Set(granted) }).birth_date
+  assert.equal(build('1999-05-04', { birthDate: 'required' }), '1999-05-04')
+  assert.equal(build('1999-05-04', { birthDate: true }), undefined)
+  assert.equal(build('1999-05-04', { birthDate: true }, ['birthDate']), '1999-05-04')
+  assert.equal(build('1999-05-04', {}), undefined)
+  for (const bad of [null, '', '04/05/1999', '1999-02-30']) assert.equal(build(bad, { birthDate: 'required' }), undefined)
 })

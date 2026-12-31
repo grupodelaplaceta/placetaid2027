@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-31 · Fecha de nacimiento en la pasarela
+
+- Nuevo dato protegido `birthDate`: «Nunca», «Si acepta» u «Obligatorio» por aplicación. El canje lo devuelve en `claims.birth_date`.
+- Si es obligatorio, o la aplicación tiene edad mínima, la pasarela pide la fecha a quien no la tenga. Se guarda una vez; después solo la corrige Administración.
+- Corregido: a quien no tenía fecha se le calculaba una edad de 0 años (valor por defecto de la columna) y se le trataba como menor. Ahora su edad consta como desconocida.
+- No requiere migración. Hay que marcar la fecha como «Obligatoria» en el Banco desde Administración > Aplicaciones.
+
 ## 2026-12-26 · La letra del DIP
 
 - Los DIP nuevos terminan en la inicial del nombre, no del apellido. Los ya asignados no cambian.
